@@ -65,6 +65,8 @@ td{padding:10px;border-bottom:1px solid #EEF0F5}
 .st.new{background:#E7F0FF;color:var(--blue)}.st.upd{background:#EAF7EE;color:#1D6B37}.st.err{background:#FDECEC;color:var(--red)}
 .sum{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;font-size:14px;font-weight:700}
 @media (max-width:640px){.steps{grid-template-columns:1fr}}
+header{position:sticky;top:0;z-index:20}
+@media (min-width:700px){.pin{position:sticky;top:var(--hh,60px);z-index:10;background:var(--card);margin:-18px -18px 0;padding:18px 18px 2px;border-radius:16px 16px 0 0;box-shadow:0 1px 0 var(--line)}}
 footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30px}
 @media (max-width:640px){.kpi{grid-template-columns:repeat(2,1fr)}.mode button{padding:7px 10px}}
 </style>
@@ -79,6 +81,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
   <!-- 대표 -->
   <section id="boss">
     <div class="card">
+      <div class="pin">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0">매장별 재고 현황</h2>
         <div style="display:flex;gap:8px"><button class="btn g" id="goUp">엑셀·TXT 업로드</button><button class="btn g" id="csv">엑셀(CSV) 내려받기</button><button class="btn" id="goStaff">+ 입고·출고 입력</button></div>
@@ -93,6 +96,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
         <input id="q" placeholder="🔍 상품 이름으로 검색">
         <span id="cats"></span>
         <button class="chip" id="lowOnly">부족만 보기</button>
+      </div>
       </div>
       <div class="scroll"><table><thead><tr><th>상품</th><th>분류</th><th class="n">1호점</th><th class="n">2호점</th><th class="n">3호점</th><th class="n">합계</th></tr></thead><tbody id="tb"></tbody></table></div>
       <p style="color:var(--sub);font-size:13px;margin:10px 0 0">빨간 숫자 = 상품별 기준 수량 이하(부족). 실제 시스템은 200종이 등록됩니다.</p>
@@ -235,6 +239,7 @@ function applyUp(){if(!pending)return;const ids=new Set();
  const t=new Date();log.unshift(`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} · 일괄 업로드 · ${pending.length}개 반영`);
  window.upIds=ids;cat='전체';$('q').value='';lowOnly=false;pending=null;$('pv').innerHTML='';$('upCard').classList.add('hide');
  renderBoss();renderStaffHome();toast(ids.size+'개 상품을 반영했어요');setTimeout(()=>{window.upIds=null},1500);window.scrollTo(0,0)}
+const hh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');hh();addEventListener('resize',hh);
 renderBoss();renderStaffHome();
 </script>
 </body>
