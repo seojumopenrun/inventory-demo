@@ -67,6 +67,16 @@ td{padding:10px;border-bottom:1px solid #EEF0F5}
 @media (max-width:640px){.steps{grid-template-columns:1fr}}
 header{position:sticky;top:0;z-index:20}
 @media (min-width:700px){.pin{position:sticky;top:var(--hh,60px);z-index:10;background:var(--card);margin:-18px -18px 0;padding:18px 18px 2px;border-radius:16px 16px 0 0;box-shadow:0 1px 0 var(--line)}}
+#tb tr{cursor:pointer}#tb tr:hover td{background:#F7F9FE}
+.nw{white-space:nowrap}.last{color:var(--sub);font-size:13.5px;white-space:nowrap}
+.st.set{background:#FFF4DB;color:#8A5A00}
+th{white-space:nowrap}
+@media (max-width:520px){.bc{display:none}.wrap .card{padding:16px}}
+.bar{height:10px;border-radius:5px;background:var(--green);min-width:4px}
+tfoot td{border-top:2px solid var(--line);border-bottom:0}
+.wrap{position:fixed;inset:0;background:rgba(20,26,45,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.wrap.hide{display:none}
+.wrap .card{width:100%;max-width:620px;max-height:calc(100vh - 32px);overflow:auto;margin:0}
 footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30px}
 @media (max-width:640px){.kpi{grid-template-columns:repeat(2,1fr)}.mode button{padding:7px 10px}}
 </style>
@@ -84,7 +94,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
       <div class="pin">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0">매장별 재고 현황</h2>
-        <div style="display:flex;gap:8px"><button class="btn g" id="goUp">엑셀·TXT 업로드</button><button class="btn g" id="csv">엑셀(CSV) 내려받기</button><button class="btn" id="goStaff">+ 입고·출고 입력</button></div>
+        <div style="display:flex;gap:8px"><button class="btn g" id="goUp">엑셀·TXT 업로드</button><button class="btn g" id="csv">입고내역 내려받기</button><button class="btn" id="goStaff">+ 입고·출고 입력</button></div>
       </div>
       <div class="kpi" style="margin-top:14px">
         <div class="k"><span>등록 상품</span><b id="kProd"></b></div>
@@ -98,13 +108,13 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
         <button class="chip" id="lowOnly">부족만 보기</button>
       </div>
       </div>
-      <div class="scroll"><table><thead><tr><th>상품</th><th>분류</th><th class="n">1호점</th><th class="n">2호점</th><th class="n">3호점</th><th class="n">합계</th></tr></thead><tbody id="tb"></tbody></table></div>
-      <p style="color:var(--sub);font-size:13px;margin:10px 0 0">빨간 숫자 = 상품별 기준 수량 이하(부족). 실제 시스템은 200종이 등록됩니다.</p>
+      <div class="scroll"><table><thead><tr><th>상품</th><th>분류</th><th>최근 입고</th><th class="n">1호점</th><th class="n">2호점</th><th class="n">3호점</th><th class="n">합계</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <p style="color:var(--sub);font-size:13px;margin:10px 0 0">상품을 누르면 날짜별 입고 수량이 보여요 · 빨간 숫자 = 상품별 기준 수량 이하(부족). 실제 시스템은 200종이 등록됩니다.</p>
     </div>
     <div class="card hide" id="upCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">상품·재고 일괄 업로드</h2><button class="btn g" id="upClose">닫기</button></div>
-      <div class="steps"><div><b>① 양식 받기</b>상품 · 분류(아이스크림/과자) · 1호점 · 2호점 · 3호점 · 기준수량</div><div><b>② 파일 올리기</b>엑셀(.xlsx) · CSV · TXT(탭/쉼표 구분)</div><div><b>③ 확인 후 반영</b>같은 이름은 수량 수정, 새 이름은 상품 추가</div></div>
-      <label class="up" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden><b>📄 파일을 끌어다 놓거나 눌러서 선택</b><span style="display:block">200종도 한 번에 올라가요 · 첫 줄은 제목 줄</span></label>
+      <div class="steps"><div><b>① 양식 받기</b>상품 · 분류(아이스크림/과자) · 입고날짜 · 1~3호점 수량 · 기준수량</div><div><b>② 파일 올리기</b>엑셀(.xlsx) · CSV · TXT(탭/쉼표 구분)</div><div><b>③ 확인 후 반영</b>날짜 있으면 그날 입고로 추가, 날짜 비면 현재 재고로 맞춤</div></div>
+      <label class="up" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden><b>📄 파일을 끌어다 놓거나 눌러서 선택</b><span style="display:block">200종도 한 번에 · 한 상품을 날짜별로 여러 줄 · 첫 줄은 제목 줄</span></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn g" id="tpl">양식(CSV) 내려받기</button><button class="btn g" id="sample">예시 파일로 해보기</button></div>
       <div id="pv"></div>
     </div>
@@ -125,6 +135,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
         <h2 id="fTitle">입고 입력</h2>
         <div class="f"><label>분류</label><div style="display:flex;gap:8px" id="fCats"></div></div>
         <div class="f"><label>상품</label><select id="fProd"></select></div>
+        <div class="f" id="fDateBox"><label>입고 날짜</label><input type="date" id="fDate"></div>
         <div class="f"><label>현재 재고</label><input id="fNow" disabled></div>
         <div class="f"><label id="fQL">입고 수량</label>
           <div class="qty"><button id="minus">－</button><input id="fQty" type="number" min="1" value="10"><button id="plus">＋</button></div></div>
@@ -135,6 +146,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
     </div>
   </section>
 </main>
+<div class="wrap hide" id="dWrap"><div class="card" id="dBody"></div></div>
 <div class="toast" id="toast"></div>
 <footer>화면 시연용 데모입니다. 입력한 내용은 이 창에서만 바뀌고 저장되지 않습니다(새로고침하면 처음으로).</footer>
 
@@ -147,7 +159,15 @@ const P=[
 ['버터 쿠키 (대)','과자',[22,17,30],8],['감자칩 오리지널','과자',[55,47,61],15],['초코 웨하스','과자',[14,10,1],6],
 ['밀크 캔디','과자',[80,66,72],20],['새우맛 스낵','과자',[33,29,7],10],['고구마 스틱','과자',[18,25,22],8],
 ['초코 아이스바','아이스크림',[40,38,44],12],['팥 아이스바','아이스크림',[60,72,58],20],['카라멜 팝콘','과자',[9,14,3],6]
-].map((r,i)=>({id:i,name:r[0],cat:r[1],q:r[2],min:r[3]}));
+].map((r,i)=>({id:i,name:r[0],cat:r[1],q:r[2],min:r[3],hist:[]}));
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const WD='일월화수목금토',md=(s,w)=>{const[y,m,d]=s.split('-').map(Number);return `${m}/${d}`+(w?` (${WD[new Date(y,m-1,d).getDay()]})`:'')},hm=()=>{const t=new Date();return pad(t.getHours())+':'+pad(t.getMinutes())};
+const today=new Date();
+/* 예시 입고 기록: 상품마다 최근 4주 안에 3~5번 입고 */
+{let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+ P.forEach(p=>{const n=3+Math.floor(rnd()*3);const days=new Set();while(days.size<n)days.add(1+Math.floor(rnd()*27));
+  [...days].sort((a,b)=>b-a).forEach(k=>{const base=p.min*2;const q=STORES.map(()=>rnd()<.25?0:Math.round(base*(.6+rnd()*.9)/2)*2);if(!q.some(v=>v))q[0]=base;p.hist.push({d:ymd(addDays(today,-k)),q})})})}
+const lastIn=p=>p.hist.reduce((a,h)=>h.d>a?h.d:a,'');
 let cat='전체',lowOnly=false,kind='in',todayIn=0,todayOut=0,flashId=null;const log=[];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -160,7 +180,8 @@ function renderBoss(){
  const q=$('q').value.trim();
  const rows=P.filter(p=>(cat==='전체'||p.cat===cat)&&(!q||p.name.includes(q))&&(!lowOnly||p.q.some((_,s)=>isLow(p,s))));
  $('tb').innerHTML=rows.map(p=>{const low=p.q.some((_,s)=>isLow(p,s));
-  return `<tr class="${p.id===flashId||(window.upIds&&upIds.has(p.id))?'flash':''}"><td>${esc(p.name)}${low?'<span class="tag">부족</span>':''}</td><td class="cat">${esc(p.cat)}</td>${p.q.map((v,s)=>`<td class="n ${isLow(p,s)?'low':''}">${v}</td>`).join('')}<td class="n"><b>${p.q.reduce((a,b)=>a+b,0)}</b></td></tr>`}).join('')||'<tr><td colspan="6" style="color:#8A90A2">조건에 맞는 상품이 없어요.</td></tr>';
+  return `<tr data-id="${p.id}" class="${p.id===flashId||(window.upIds&&upIds.has(p.id))?'flash':''}"><td>${esc(p.name)}${low?'<span class="tag">부족</span>':''}</td><td class="cat">${esc(p.cat)}</td><td class="last">${lastIn(p)?md(lastIn(p)):'-'}</td>${p.q.map((v,s)=>`<td class="n ${isLow(p,s)?'low':''}">${v}</td>`).join('')}<td class="n"><b>${p.q.reduce((a,b)=>a+b,0)}</b></td></tr>`}).join('')||'<tr><td colspan="7" style="color:#8A90A2">조건에 맞는 상품이 없어요.</td></tr>';
+ document.querySelectorAll('#tb tr[data-id]').forEach(r=>r.onclick=()=>openDetail(+r.dataset.id));
  $('kProd').textContent=P.length+'종 (예시)';$('kIn').textContent=todayIn+'개';$('kOut').textContent=todayOut+'개';
  $('kLow').textContent=P.filter(p=>p.q.some((_,s)=>isLow(p,s))).length+'종';
  if(log.length)$('log').innerHTML=log.slice(0,10).map(l=>`<li>${esc(l)}</li>`).join('');
@@ -170,7 +191,7 @@ function renderStaffHome(){const s=+$('store').value;const lows=P.filter(p=>isLo
 function openForm(k){kind=k;const s=+$('store').value;$('sHome').classList.add('hide');$('sForm').classList.remove('hide');
  $('fTitle').textContent=(k==='in'?'입고':'출고')+' 입력 · '+STORES[s];$('fQL').textContent=(k==='in'?'입고':'출고')+' 수량';
  $('fSave').textContent=(k==='in'?'입고':'출고')+' 저장';$('fSave').style.background=k==='in'?'var(--green)':'var(--orange)';
- renderProd();$('fQty').value=10;upd()}
+ renderProd();$('fQty').value=10;$('fDate').value=ymd(new Date());$('fDate').max=ymd(new Date());$('fDateBox').classList.toggle('hide',k!=='in');upd()}
 function renderProd(){$('fCats').innerHTML=CATS.map(c=>`<button class="chip ${c===fCat?'on':''}" style="flex:1;padding:12px" data-fc="${c}">${c==='아이스크림'?'🍦 ':'🍪 '}${c}</button>`).join('');
  document.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{fCat=b.dataset.fc;renderProd();upd()});
  $('fProd').innerHTML=P.filter(p=>p.cat===fCat).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}
@@ -183,8 +204,10 @@ $('plus').onclick=()=>{$('fQty').value=(+$('fQty').value||0)+1;upd()};
 $('fQty').oninput=upd;$('fProd').onchange=upd;
 $('fSave').onclick=()=>{const s=+$('store').value,p=P[+$('fProd').value],n=parseInt($('fQty').value)||0;
  if(n<=0)return toast('수량을 입력해 주세요');if(kind==='out'&&n>p.q[s])return toast('현재 재고보다 많아요');
+ const d=$('fDate').value||ymd(new Date());if(kind==='in'&&d>ymd(new Date()))return toast('미래 날짜는 입고할 수 없어요');
  p.q[s]+=kind==='in'?n:-n;kind==='in'?todayIn+=n:todayOut+=n;flashId=p.id;
- const t=new Date();log.unshift(`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} · ${STORES[s]} · ${p.name} · ${kind==='in'?'입고 +':'출고 −'}${n} → 재고 ${p.q[s]}개`);
+ if(kind==='in'){let e=p.hist.find(h=>h.d===d);if(!e){e={d,q:[0,0,0]};p.hist.push(e)}e.q[s]+=n}
+ const t=new Date();log.unshift(`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} · ${STORES[s]} · ${p.name} · ${kind==='in'?`입고(${md(d)}) +`:'출고 −'}${n} → 재고 ${p.q[s]}개`);
  toast('저장했어요');upd();renderBoss();renderStaffHome()};
 $('fBack').onclick=()=>{$('sForm').classList.add('hide');$('sHome').classList.remove('hide');renderStaffHome()};
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>openForm(b.dataset.kind));
@@ -194,14 +217,16 @@ function mode(m){$('boss').classList.toggle('hide',m!=='boss');$('staff').classL
 $('mBoss').onclick=()=>mode('boss');$('mStaff').onclick=()=>mode('staff');$('goStaff').onclick=()=>mode('staff');
 function dl(name,rows){const q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v;
  const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
-$('csv').onclick=()=>dl('재고현황_예시.csv',[['상품','분류',...STORES,'합계'],...P.map(p=>[p.name,p.cat,...p.q,p.q.reduce((a,b)=>a+b,0)])]);
-/* 일괄 업로드 */
-const HEAD=['상품','분류',...STORES,'기준수량'];let pending=null;window.upIds=null;
+$('csv').onclick=()=>dl('입고내역_'+ymd(new Date())+'.csv',[['상품','분류','입고날짜',...STORES,'기준수량','합계'],...P.flatMap(p=>p.hist.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(h=>[p.name,p.cat,h.d,...h.q,p.min,h.q.reduce((a,b)=>a+b,0)]))]);
+/* 일괄 업로드 · 입고날짜 */
+const HEAD=['상품','분류','입고날짜',...STORES,'기준수량'];let pending=null;window.upIds=null;
 $('goUp').onclick=()=>{$('upCard').classList.remove('hide');$('upCard').scrollIntoView({behavior:'smooth'})};
 $('upClose').onclick=()=>{$('upCard').classList.add('hide');$('pv').innerHTML='';pending=null};
-$('tpl').onclick=()=>dl('상품업로드_양식.csv',[HEAD,['바닐라 컵 아이스크림','아이스크림',48,32,25,10],['새 상품 예시','과자',20,20,20,5]]);
-$('sample').onclick=()=>preview([HEAD,['바닐라 컵 아이스크림','아이스크림',60,45,30,12],['초코 콘 아이스크림','아이스크림',24,21,18,8],
- ['피스타치오 파인트','아이스크림',10,8,12,4],['허니버터 칩','과자',30,25,28,10],['보리차 500ml','음료',24,24,24,8],['분류 빈칸 예시','',6,6,6,2],['수량 오류 예시','과자','열개',5,5,3]],'예시 파일');
+$('tpl').onclick=()=>dl('상품업로드_양식.csv',[HEAD,['바닐라 컵 아이스크림','아이스크림',ymd(today),24,12,12,10],['새 상품 예시','과자',ymd(today),20,20,20,5],['재고만 맞출 상품','과자','',30,30,30,8]]);
+const T=ymd(today),Y=ymd(addDays(today,-1));
+$('sample').onclick=()=>preview([HEAD,['바닐라 컵 아이스크림','아이스크림',T,24,12,12,12],['초코 콘 아이스크림','아이스크림',T,20,0,0,8],
+ ['초코 콘 아이스크림','아이스크림',Y,6,0,0,8],['피스타치오 파인트','아이스크림',T,10,8,12,4],['허니버터 칩','과자',T,30,25,28,10],['밀크 캔디','과자','',70,60,70,20],
+ ['보리차 500ml','음료',T,24,24,24,8],['날짜 오류 예시','과자','12월쯤',5,5,5,3],['수량 오류 예시','과자',T,'열개',5,5,3]],'예시 파일');
 $('file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''};
 const dz=$('drop');['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('drag')}));
 ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('drag')}));
@@ -209,36 +234,66 @@ dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)}
 function readFile(f){const ext=f.name.split('.').pop().toLowerCase();const r=new FileReader();
  r.onload=()=>{try{let rows;
   if(ext==='xlsx'||ext==='xls'){if(!window.XLSX)return toast('엑셀 읽기 모듈을 못 불러왔어요. CSV로 올려 주세요');
-   const wb=XLSX.read(new Uint8Array(r.result),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})}
+   const wb=XLSX.read(new Uint8Array(r.result),{type:'array',cellDates:true});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''})}
   else{const b=new Uint8Array(r.result);let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(_){t=new TextDecoder('euc-kr').decode(b)}
-   rows=parseText(t.replace(/^\ufeff/,''))}
+   rows=parseText(t.replace(/^﻿/,''))}
   preview(rows,f.name)}catch(err){toast('파일을 읽지 못했어요')}};
  r.readAsArrayBuffer(f)}
 function parseText(t){const lines=t.split(/\r?\n/).filter(l=>l.trim());const sep=lines[0]&&lines[0].includes('\t')?'\t':',';
  return lines.map(l=>{const out=[];let cur='',qt=false;for(let i=0;i<l.length;i++){const c=l[i];
   if(qt){if(c==='"'&&l[i+1]==='"'){cur+='"';i++}else if(c==='"')qt=false;else cur+=c}
   else if(c==='"')qt=true;else if(c===sep){out.push(cur);cur=''}else cur+=c}out.push(cur);return out.map(v=>v.trim())})}
+/* 날짜: 2026-12-08 · 2026.12.8 · 2026/12/08 · 20261208 · 엑셀 날짜 칸 → 'YYYY-MM-DD' (빈칸 '' / 오류 null) */
+function toDate(v){if(v instanceof Date)return isNaN(v)?null:ymd(v);const s=String(v??'').trim();if(!s)return'';
+ if(/^\d{5}$/.test(s))return ymd(new Date(Date.UTC(1899,11,30)+(+s)*864e5+new Date().getTimezoneOffset()*6e4));
+ let m=s.match(/^(\d{4})[-./ ]\s*(\d{1,2})[-./ ]\s*(\d{1,2})\.?$/)||s.match(/^(\d{4})(\d{2})(\d{2})$/);if(!m)return null;
+ const d=new Date(+m[1],+m[2]-1,+m[3]);return d.getMonth()===+m[2]-1?ymd(d):null}
 function preview(rows,name){rows=rows.filter(r=>r.some(v=>String(v).trim()!==''));
- const h=(rows[0]||[]).map(v=>String(v).replace(/\s/g,''));const ix=HEAD.map(k=>h.indexOf(k.replace(/\s/g,'')));
+ const h=(rows[0]||[]).map(v=>String(v).replace(/\s/g,''));const ix=HEAD.map(k=>h.indexOf(k));
  if(ix[0]<0)return toast('첫 줄에 "상품" 제목이 있어야 해요 · 양식을 받아 주세요');
  const num=v=>{const s=String(v??'').replace(/[,개\s]/g,'');return s===''?0:/^\d+$/.test(s)?+s:NaN};
+ const seen={};
  const items=rows.slice(1).map((r,i)=>{const name=String(r[ix[0]]??'').trim();const cat=ix[1]>=0?String(r[ix[1]]??'').trim():'';
-  const q=STORES.map((_,s)=>ix[2+s]>=0?num(r[ix[2+s]]):0);const min=ix[5]>=0?num(r[ix[5]]):5;
+  const d=ix[2]>=0?toDate(r[ix[2]]):'';const q=STORES.map((_,s)=>ix[3+s]>=0?num(r[ix[3+s]]):0);const min=ix[6]>=0&&String(r[ix[6]]??'').trim()!==''?num(r[ix[6]]):null;
   const old=P.find(p=>p.name===name);let err='';
-  if(!name)err='상품 이름 없음';else if(q.some(isNaN)||isNaN(min))err='수량은 숫자만';
+  if(!name)err='상품 이름 없음';else if(d===null)err='입고날짜 형식 오류';else if(q.some(isNaN)||Number.isNaN(min))err='수량은 숫자만';
+  else if(d&&d>ymd(today))err='미래 날짜';
   const c2=cat||(old?old.cat:'');if(!err&&!CATS.includes(c2))err=c2?'분류는 아이스크림·과자만':'분류 빈칸';
-  return{line:i+2,name,cat:c2||'-',q,min,old,err}});
- pending=items.filter(x=>!x.err);const nNew=pending.filter(x=>!x.old).length,nUpd=pending.length-nNew,nErr=items.length-pending.length;
- $('pv').innerHTML=`<div class="sum"><span>${esc(name)}</span><span class="st new">새 상품 ${nNew}</span><span class="st upd">수량 수정 ${nUpd}</span>${nErr?`<span class="st err">오류 ${nErr}줄 · 제외</span>`:''}</div>
- <div class="scroll"><table><thead><tr><th>줄</th><th>상품</th><th>분류</th>${STORES.map(s=>`<th class="n">${s}</th>`).join('')}<th class="n">기준</th><th>결과</th></tr></thead><tbody>${items.map(x=>`<tr><td class="cat">${x.line}</td><td>${esc(x.name||'-')}</td><td class="cat">${esc(x.cat)}</td>${x.q.map((v,s)=>`<td class="n">${isNaN(v)?'<span class="low">?</span>':x.old&&x.old.q[s]!==v?`<span class="cat">${x.old.q[s]}→</span><b>${v}</b>`:v}</td>`).join('')}<td class="n">${isNaN(x.min)?'?':x.min}</td><td>${x.err?`<span class="st err">${x.err}</span>`:x.old?'<span class="st upd">수정</span>':'<span class="st new">추가</span>'}</td></tr>`).join('')}</tbody></table></div>
- <button class="btn save" style="margin-top:12px" id="apply" ${pending.length?'':'disabled'}>${pending.length}개 반영하기</button>`;
+  const key=name+'|'+d;if(!err&&d&&seen[key])err='같은 상품·날짜 중복';seen[key]=1;
+  const prevIn=old&&d?(old.hist.find(x=>x.d===d)||null):null;
+  const kind=!d?'set':prevIn?'fix':'in';
+  return{line:i+2,name,cat:c2||'-',d,q,min,old,err,kind,prevIn}});
+ pending=items.filter(x=>!x.err);
+ const c=k=>pending.filter(x=>x.kind===k).length,nNew=new Set(pending.filter(x=>!x.old).map(x=>x.name)).size,nErr=items.length-pending.length;
+ const lab={in:'<span class="st new">입고 추가</span>',fix:'<span class="st upd">입고 수정</span>',set:'<span class="st set">재고 맞춤</span>'};
+ $('pv').innerHTML=`<div class="sum"><span>${esc(name)}</span><span class="st new">입고 추가 ${c('in')}</span><span class="st upd">입고 수정 ${c('fix')}</span><span class="st set">재고 맞춤 ${c('set')}</span>${nNew?`<span class="st new">새 상품 ${nNew}</span>`:''}${nErr?`<span class="st err">오류 ${nErr}줄 · 제외</span>`:''}</div>
+ <div class="scroll"><table><thead><tr><th>줄</th><th>상품</th><th>분류</th><th>입고날짜</th>${STORES.map(s=>`<th class="n">${s}</th>`).join('')}<th>결과</th></tr></thead><tbody>${items.map(x=>`<tr><td class="cat">${x.line}</td><td>${esc(x.name||'-')}${x.old||x.err?'':' <span class="st new">새 상품</span>'}</td><td class="cat">${esc(x.cat)}</td><td class="nw">${x.d===null?'<span class="low">?</span>':x.d?md(x.d):'<span class="cat">없음</span>'}</td>${x.q.map((v,s)=>`<td class="n">${isNaN(v)?'<span class="low">?</span>':x.kind==='fix'&&x.prevIn.q[s]!==v?`<span class="cat">${x.prevIn.q[s]}→</span><b>${v}</b>`:x.kind==='in'?(v?'+'+v:'<span class="cat">–</span>'):v}</td>`).join('')}<td>${x.err?`<span class="st err">${x.err}</span>`:lab[x.kind]}</td></tr>`).join('')}</tbody></table></div>
+ <p class="cat" style="margin:8px 0 0">입고날짜가 있으면 그날 입고 수량으로 재고에 더해요(같은 날짜가 이미 있으면 수정). 입고날짜가 비면 지금 재고 수량으로 맞춰요.</p>
+ <button class="btn save" style="margin-top:12px" id="apply" ${pending.length?'':'disabled'}>${pending.length}줄 반영하기</button>`;
  $('apply').onclick=applyUp}
 function applyUp(){if(!pending)return;const ids=new Set();
- pending.forEach(x=>{if(x.old){x.old.q=x.q.slice();x.old.min=x.min;x.old.cat=x.cat;ids.add(x.old.id)}
-  else{const id=P.length;P.push({id,name:x.name,cat:x.cat,q:x.q.slice(),min:x.min});ids.add(id)}});
- const t=new Date();log.unshift(`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} · 일괄 업로드 · ${pending.length}개 반영`);
+ pending.forEach(x=>{let p=P.find(o=>o.name===x.name);
+  if(!p){p={id:P.length,name:x.name,cat:x.cat,q:[0,0,0],min:x.min??5,hist:[]};P.push(p)}
+  p.cat=x.cat;if(x.min!==null)p.min=x.min;
+  if(x.kind==='set')p.q=x.q.slice();
+  else{const e=p.hist.find(h=>h.d===x.d);if(e){x.q.forEach((v,s)=>{p.q[s]=Math.max(0,p.q[s]+v-e.q[s])});e.q=x.q.slice()}
+   else{p.hist.push({d:x.d,q:x.q.slice()});x.q.forEach((v,s)=>p.q[s]+=v)}}
+  ids.add(p.id)});
+ log.unshift(`${hm()} · 일괄 업로드 · ${pending.length}줄 반영`);
  window.upIds=ids;cat='전체';$('q').value='';lowOnly=false;pending=null;$('pv').innerHTML='';$('upCard').classList.add('hide');
  renderBoss();renderStaffHome();toast(ids.size+'개 상품을 반영했어요');setTimeout(()=>{window.upIds=null},1500);window.scrollTo(0,0)}
+/* 상품 상세 · 날짜별 입고 */
+function openDetail(id){const p=P[id];const hs=p.hist.slice().sort((a,b)=>b.d.localeCompare(a.d));const tot=STORES.map((_,s)=>hs.reduce((a,h)=>a+h.q[s],0));
+ const mx=Math.max(1,...hs.map(h=>h.q.reduce((a,b)=>a+b,0)));
+ $('dBody').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><h2 style="margin:0">${esc(p.name)}</h2><div class="cat" style="margin-top:4px">${esc(p.cat)} · 기준 수량 ${p.min}개 이하면 부족</div></div><button class="btn g" id="dClose">닫기</button></div>
+ <div class="kpi" style="grid-template-columns:repeat(3,1fr);margin:14px 0">${STORES.map((s,i)=>`<div class="k ${isLow(p,i)?'r':''}"><span>${s} 재고</span><b>${p.q[i]}개</b></div>`).join('')}</div>
+ <h3 style="margin:0 0 8px;font-size:16px">날짜별 입고 수량 <span class="cat">· ${hs.length}회</span></h3>
+ <div class="scroll"><table style="min-width:0"><thead><tr><th>입고날짜</th>${STORES.map(s=>`<th class="n">${s}</th>`).join('')}<th class="n">합계</th><th class="bc" style="width:28%"></th></tr></thead><tbody>
+ ${hs.map(h=>{const t=h.q.reduce((a,b)=>a+b,0);return`<tr><td class="nw">${md(h.d,1)}</td>${h.q.map(v=>`<td class="n">${v||'<span class="cat">–</span>'}</td>`).join('')}<td class="n"><b>${t}</b></td><td class="bc"><div class="bar" style="width:${t/mx*100}%"></div></td></tr>`}).join('')||'<tr><td colspan="6" class="cat">입고 기록이 없어요.</td></tr>'}
+ </tbody>${hs.length?`<tfoot><tr><td><b>합계</b></td>${tot.map(v=>`<td class="n"><b>${v}</b></td>`).join('')}<td class="n"><b>${tot.reduce((a,b)=>a+b,0)}</b></td><td class="bc"></td></tr></tfoot>`:''}</table></div>`;
+ $('dWrap').classList.remove('hide');$('dClose').onclick=closeDetail}
+function closeDetail(){$('dWrap').classList.add('hide')}
+$('dWrap').onclick=e=>{if(e.target===$('dWrap'))closeDetail()};addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
 const hh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');hh();addEventListener('resize',hh);
 renderBoss();renderStaffHome();
 </script>
