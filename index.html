@@ -92,7 +92,7 @@ tfoot td{border-top:2px solid var(--line);border-bottom:0}
 .qbox{background:var(--soft);border-radius:14px;padding:12px;margin-top:12px;display:grid;gap:10px}
 .qrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ql{font-size:13px;color:var(--sub);font-weight:700;width:76px}
 .qq{display:flex;gap:6px}.qq .chip{padding:7px 10px;font-size:13.5px}
-@media (max-width:640px){.ql{width:100%}.qrow input[type=date]{flex:1;min-width:0}}
+@media (max-width:640px){.ql{width:100%}.qrow input[type=date]{flex:1 1 120px;min-width:0}.qq{width:100%}.qq .chip{flex:1}}
 .lsum{margin:6px 0 6px;display:grid;gap:2px}
 .lrow{display:grid;grid-template-columns:92px 1fr 1fr;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:14px}
 .lrow:hover{background:var(--soft)}.lrow.on{background:#EEF3FF;outline:1.5px solid var(--blue)}
@@ -101,6 +101,18 @@ tfoot td{border-top:2px solid var(--line);border-bottom:0}
 .kin{color:#1D6B37;font-weight:700}.kout{color:#B4451F;font-weight:700}
 .dayf{display:inline-flex;gap:8px;align-items:center;background:#EEF3FF;color:var(--blue);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13.5px;margin:6px 0 8px}
 .dayf button{border:0;background:none;color:var(--blue);font-weight:800;cursor:pointer;font-size:15px}
+.scimg{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fafafa;max-height:260px;display:flex;justify-content:center}
+.scimg img,.scimg svg{display:block;max-width:100%;max-height:260px;height:auto}
+.scbusy{margin:12px 0;padding:12px;border-radius:12px;background:#E6F5F6;color:#0E5E66;font-weight:700;text-align:center;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.scmeta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px;font-size:13.5px}.scmeta span{background:var(--soft);border-radius:8px;padding:5px 9px}
+.scl{display:grid;gap:8px;margin:8px 0 12px}
+.sci{border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.sci.miss{border-color:#F2C94C;background:#FFFBEA}
+.sci .ocr{font-size:12.5px;color:var(--sub)}.sci .ocr b{color:var(--ink)}
+.sci .row2{display:flex;gap:8px;align-items:center;margin-top:6px}.sci select{flex:1;min-width:0;padding:8px}.sci input{width:74px;text-align:right;padding:8px}
+.tagm{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px}
+.tagm.a{background:#E7F0FF;color:var(--blue)}.tagm.k{background:#EAF7EE;color:#1D6B37}.tagm.n{background:#FFF0C2;color:#8A5A00}
 footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30px}
 @media (max-width:640px){.kpi{grid-template-columns:repeat(2,1fr)}.mode button{padding:7px 10px}}
 </style>
@@ -149,7 +161,8 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
       <div class="qbox">
         <div class="qrow"><label class="ql">조회 기간</label><input type="date" id="lFrom" aria-label="시작일"><span class="cat">~</span><input type="date" id="lTo" aria-label="종료일">
           <span class="qq"><button class="chip" data-q="0">오늘</button><button class="chip" data-q="6">7일</button><button class="chip" data-q="29">30일</button><button class="chip" data-q="m">이번 달</button></span></div>
-        <div class="qrow"><label class="ql">매장 · 구분</label><select id="lS" aria-label="매장"><option value="-1">전체 매장</option><option value="0">1호점</option><option value="1">2호점</option><option value="2">3호점</option></select><span id="lK"></span>
+        <div class="qrow"><label class="ql" for="lQ">상품</label><input id="lQ" list="lQL" placeholder="🔍 상품 이름 (비우면 전체)" style="flex:1;min-width:180px"><datalist id="lQL"></datalist></div>
+        <div class="qrow"><label class="ql">매장 · 분류</label><select id="lS" aria-label="매장"><option value="-1">전체 매장</option><option value="0">1호점</option><option value="1">2호점</option><option value="2">3호점</option></select><select id="lC" aria-label="분류"><option value="">전체 분류</option><option>아이스크림</option><option>과자</option></select><span class="ql" style="width:auto;margin-left:6px">구분</span><span id="lK"></span>
           <button class="btn" id="lGo" style="margin-left:auto">조회</button></div>
       </div>
       <p class="cat" id="lCap" style="margin:12px 0 0"></p>
@@ -168,7 +181,22 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
         <button class="big" style="background:var(--blue)" id="bView"><span>재고 보기<small>우리 매장 재고</small></span><span>›</span></button>
         <button class="big" style="background:var(--green)" data-kind="in"><span>입고<small>물건이 들어왔어요</small></span><span>＋</span></button>
         <button class="big" style="background:var(--orange)" data-kind="out"><span>출고<small>판매·폐기·이동</small></span><span>－</span></button>
+        <button class="big" style="background:#0E7C86" id="bScan"><span>명세표로 입고<small>거래명세표 사진 → 자동 인식</small></span><span>📷</span></button>
         <div class="note" id="sLow"></div>
+      </div>
+      <div class="card hide" id="sScan">
+        <h2 id="scT">명세표로 입고</h2>
+        <div id="scStart">
+          <p class="cat" style="margin:0 0 10px">받은 거래명세표를 찍으면 품명·수량을 읽어 입고 목록을 채워요. 저장 전에 꼭 확인해요.</p>
+          <label class="btn save" style="display:block;text-align:center;background:#0E7C86">📷 명세표 촬영 · 사진 선택<input type="file" id="scFile" accept="image/*" capture="environment" hidden></label>
+          <button class="btn g save" style="margin-top:8px" id="scEx">예시 명세표로 해보기</button>
+        </div>
+        <div id="scWork" class="hide">
+          <div class="scimg" id="scImg"></div>
+          <div id="scBusy" class="scbusy">🔍 명세표를 읽는 중…</div>
+          <div id="scRes" class="hide"></div>
+        </div>
+        <button class="btn g save" style="margin-top:8px" id="scBack">처음으로</button>
       </div>
       <div class="card hide" id="sForm">
         <h2 id="fTitle">입고 입력</h2>
@@ -224,21 +252,22 @@ function renderPager(n,tp){const nums=[];for(let i=1;i<=tp;i++)if(i===1||i===tp|
  $('pager').innerHTML=`<span class="pinfo">${n?`${(pg-1)*PS+1}–${Math.min(pg*PS,n)}`:0} / ${n}종</span><div class="pnums"><button class="pb" data-p="${pg-1}" ${pg===1?'disabled':''} aria-label="이전">‹</button>${nums.map(x=>x==='…'?'<span class="pdot">…</span>':`<button class="pb ${x===pg?'on':''}" data-p="${x}">${x}</button>`).join('')}<button class="pb" data-p="${pg+1}" ${pg===tp?'disabled':''} aria-label="다음">›</button></div>`;
  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pg=+b.dataset.p;renderBoss();$('tb').closest('.card').scrollIntoView({block:'start'})})}
 /* 일자별 입고·출고 (웹 화면) */
-let lKind='전체',lDayF='',lLim=20,lAll=false;const LQ={from:ymd(addDays(new Date(),-6)),to:ymd(new Date()),st:-1};
+let lKind='전체',lDayF='',lLim=20,lAll=false;const LQ={from:ymd(addDays(new Date(),-6)),to:ymd(new Date()),st:-1,cat:'',q:''};
 function ledger(){const rows=[];P.forEach(p=>p.hist.forEach(h=>h.q.forEach((n,s)=>{if(n)rows.push({d:h.d,t:'',k:'입고',pid:p.id,s,n,r:'',who:''})})));
  OUT.forEach(o=>rows.push({d:o.d,t:o.t,k:'출고',pid:o.pid,s:o.s,n:o.n,r:o.r,who:o.who}));return rows}
-function renderLedger(){const from=LQ.from,to=LQ.to,st=LQ.st;
- $('lCap').innerHTML=`<b>${md(from,1)} ~ ${md(to,1)}</b> · ${st<0?'전체 매장':STORES[st]} 조회 결과`;
+function renderLedger(){const from=LQ.from,to=LQ.to,st=LQ.st,lc=LQ.cat,lq=LQ.q;
+ $('lQL').innerHTML=P.map(p=>`<option value="${esc(p.name)}">`).join('');
+ $('lCap').innerHTML=`<b>${md(from,1)} ~ ${md(to,1)}</b> ${lq?' · ‘'+esc(lq)+'’':''} · ${st<0?'전체 매장':STORES[st]} · ${lc||'전체 분류'}${lKind==='전체'?'':' · '+lKind} 조회 결과`;
  $('lK').innerHTML=['전체','입고','출고'].map(k=>`<button class="chip ${k===lKind?'on':''}" data-lk="${k}">${k}</button>`).join(' ');
  document.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{lKind=b.dataset.lk;lLim=20;renderLedger()});
- let rows=ledger().filter(r=>r.d>=from&&r.d<=to&&(st<0||r.s===st));
+ let rows=ledger().filter(r=>r.d>=from&&r.d<=to&&(st<0||r.s===st)&&(!lc||P[r.pid].cat===lc)&&(!lq||P[r.pid].name.includes(lq))&&(lKind==='전체'||r.k===lKind));
  const days={};rows.forEach(r=>{const x=days[r.d]||(days[r.d]={i:0,o:0});r.k==='입고'?x.i+=r.n:x.o+=r.n});
  const dk=Object.keys(days).sort().reverse(),mx=Math.max(1,...dk.map(d=>Math.max(days[d].i,days[d].o)));
  const showDays=lAll?dk:dk.slice(0,7);
  $('lSum').innerHTML=dk.length?`<div class="lrow h"><span>날짜</span><span>입고</span><span>출고</span></div>`+showDays.map(d=>`<div class="lrow ${d===lDayF?'on':''}" data-ld="${d}"><span class="nw">${md(d,1)}</span><span class="lb"><i style="width:${days[d].i/mx*80}%;background:var(--green)"></i><b class="kin">${days[d].i?'+'+days[d].i:'–'}</b></span><span class="lb"><i style="width:${days[d].o/mx*80}%;background:var(--orange)"></i><b class="kout">${days[d].o?'−'+days[d].o:'–'}</b></span></div>`).join('')+(dk.length>7?`<button class="btn g" id="lAllB" style="margin:6px 0 0;padding:8px 12px;font-size:13.5px">${lAll?'요약 접기':`요약 ${dk.length}일 모두 보기`}</button>`:'')+`<p class="cat" style="margin:6px 8px 0">날짜를 누르면 그날 기록만 아래 표에 보여요</p>`:'<p class="cat">이 기간에는 기록이 없어요.</p>';
  if($('lAllB'))$('lAllB').onclick=()=>{lAll=!lAll;renderLedger()};
  document.querySelectorAll('[data-ld]').forEach(b=>b.onclick=()=>{lDayF=lDayF===b.dataset.ld?'':b.dataset.ld;lLim=20;renderLedger()});
- if(lDayF)rows=rows.filter(r=>r.d===lDayF);if(lKind!=='전체')rows=rows.filter(r=>r.k===lKind);
+ if(lDayF)rows=rows.filter(r=>r.d===lDayF);
  rows.sort((a,b)=>(b.d+(b.t||'99')).localeCompare(a.d+(a.t||'99'))||a.k.localeCompare(b.k));
  $('lDay').innerHTML=lDayF?`<span class="dayf">${md(lDayF,1)} 기록만 보는 중 <button id="lDayX" aria-label="날짜 선택 해제">×</button></span>`:'';if(lDayF)$('lDayX').onclick=()=>{lDayF='';renderLedger()};
  const ti=rows.filter(r=>r.k==='입고').reduce((a,r)=>a+r.n,0),tOut=rows.filter(r=>r.k==='출고').reduce((a,r)=>a+r.n,0);
@@ -375,10 +404,44 @@ function openDetail(id){const p=P[id];const hs=p.hist.slice().sort((a,b)=>b.d.lo
 function closeDetail(){$('dWrap').classList.add('hide')}
 $('dWrap').onclick=e=>{if(e.target===$('dWrap'))closeDetail()};addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
 const hh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');hh();addEventListener('resize',hh);
+
+/* 명세표로 입고 (데모: 예시 인식 결과) */
+const ALIAS={};let scItems=[];
+const SLIP=()=>({vendor:'○○유통(주)',d:ymd(new Date()),lines:[['바닐라컵 아이스 (24입)','24'],['초코콘 ICE 120ml','20'],['녹차파인트 474ml','12'],['허니버터칩 60g','30'],['고구마스틱 (대)','16']]});
+function slipSVG(sl){const rows=sl.lines.map((l,i)=>`<text x="40" y="${232+i*34}" font-size="17">${i+1}</text><text x="80" y="${232+i*34}" font-size="17">${esc(l[0])}</text><text x="470" y="${232+i*34}" font-size="17" text-anchor="end">${l[1]}</text><text x="560" y="${232+i*34}" font-size="17" text-anchor="end">EA</text><line x1="28" x2="572" y1="${244+i*34}" y2="${244+i*34}" stroke="#bbb"/>`).join('');
+ return `<svg viewBox="0 0 600 440" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans KR',sans-serif" style="transform:rotate(-1.2deg);background:#fffdf6"><rect x="10" y="10" width="580" height="420" fill="#fffdf6" stroke="#444" stroke-width="2"/><text x="300" y="56" font-size="28" font-weight="700" text-anchor="middle" letter-spacing="8">거 래 명 세 표</text>
+ <text x="40" y="100" font-size="16">공급자 : ${sl.vendor}</text><text x="40" y="128" font-size="16">거래일 : ${sl.d.replace(/-/g,'. ')}</text><text x="560" y="100" font-size="16" text-anchor="end">공급받는자 : ${STORES[+$('store').value]}</text>
+ <rect x="28" y="170" width="544" height="34" fill="#eee" stroke="#888"/><text x="40" y="193" font-size="16" font-weight="700">No</text><text x="80" y="193" font-size="16" font-weight="700">품 명</text><text x="470" y="193" font-size="16" font-weight="700" text-anchor="end">수량</text><text x="560" y="193" font-size="16" font-weight="700" text-anchor="end">단위</text>${rows}
+ <text x="560" y="414" font-size="14" text-anchor="end" fill="#666">위와 같이 공급합니다. (인)</text></svg>`}
+const norm=t=>t.replace(/\(.*?\)/g,'').replace(/\d+\s*(ml|g|kg|입|ea|개)/gi,'').replace(/ICE|아이스/gi,'').replace(/[\s·]/g,'').toLowerCase();
+function match(name){if(ALIAS[name]!=null)return{pid:ALIAS[name],how:'k'};const n=norm(name);if(!n)return{pid:-1,how:'n'};
+ const hit=P.find(p=>norm(p.name).includes(n)||n.includes(norm(p.name)));return hit?{pid:hit.id,how:'a'}:{pid:-1,how:'n'}}
+function scOpen(){$('sHome').classList.add('hide');$('sScan').classList.remove('hide');$('scStart').classList.remove('hide');$('scWork').classList.add('hide');$('scT').textContent='명세표로 입고 · '+STORES[+$('store').value]}
+function scRun(imgHTML,note){const sl=SLIP();$('scStart').classList.add('hide');$('scWork').classList.remove('hide');$('scImg').innerHTML=imgHTML||slipSVG(sl);
+ $('scBusy').classList.remove('hide');$('scRes').classList.add('hide');
+ setTimeout(()=>{$('scBusy').classList.add('hide');scItems=sl.lines.map(l=>({ocr:l[0],n:+l[1],...match(l[0])}));scRender(sl,note)},1300)}
+function scRender(sl,note){const opts=pid=>`<option value="-1" ${pid<0?'selected':''}>— 상품 선택 (입고 제외) —</option>`+CATS.map(c=>`<optgroup label="${c}">${P.filter(p=>p.cat===c).map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
+ const lab={a:'<span class="tagm a">자동 매칭</span>',k:'<span class="tagm k">기억된 매칭</span>',n:'<span class="tagm n">선택 필요</span>'};
+ const ok=scItems.filter(x=>x.pid>=0&&x.n>0);
+ $('scRes').innerHTML=`${note?`<p class="cat" style="margin:10px 0 0">${note}</p>`:''}<div class="scmeta"><span>공급자 <b>${sl.vendor}</b></span><span>거래일 <b>${md(sl.d,1)}</b></span><span>입고 매장 <b>${STORES[+$('store').value]}</b></span></div>
+ <div class="scl">${scItems.map((x,i)=>`<div class="sci ${x.pid<0?'miss':''}"><div class="ocr">명세표: <b>${esc(x.ocr)}</b> ${lab[x.how]}</div><div class="row2"><select data-si="${i}" aria-label="우리 상품">${opts(x.pid)}</select><input type="number" min="0" data-sn="${i}" value="${x.n}" aria-label="수량"><span class="cat">개</span></div></div>`).join('')}</div>
+ <button class="btn save" style="background:var(--green)" id="scSave" ${ok.length?'':'disabled'}>${ok.length}개 품목 · ${ok.reduce((a,x)=>a+x.n,0)}개 입고 저장</button>`;
+ $('scRes').classList.remove('hide');
+ document.querySelectorAll('[data-si]').forEach(el=>el.onchange=()=>{const x=scItems[+el.dataset.si];x.pid=+el.value;x.how=x.pid<0?'n':'k';x.man=true;scRender(sl,note)});
+ document.querySelectorAll('[data-sn]').forEach(el=>el.onchange=()=>{scItems[+el.dataset.sn].n=Math.max(0,parseInt(el.value)||0);scRender(sl,note)});
+ $('scSave').onclick=()=>{const s=+$('store').value,d=sl.d;let k=0;
+  scItems.forEach(x=>{if(x.man&&x.pid>=0)ALIAS[x.ocr]=x.pid;if(x.pid<0||x.n<=0)return;const p=P[x.pid];p.q[s]+=x.n;todayIn+=x.n;
+   let e=p.hist.find(h=>h.d===d);if(!e){e={d,q:[0,0,0]};p.hist.push(e)}e.q[s]+=x.n;k++});
+  log.unshift(`${hm()} · ${STORES[s]} · 명세표 입고 ${k}품목`);toast(`${k}개 품목을 입고했어요 · 명세표 사진도 함께 보관돼요`);
+  renderBoss();renderStaffHome();scOpen()}}
+$('bScan').onclick=scOpen;$('scEx').onclick=()=>scRun('', '');
+$('scFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);scRun(`<img src="${u}" alt="촬영한 명세표">`,'※ 데모라 사진 내용과 상관없이 예시 인식 결과를 보여 줘요. 실제 시스템은 사진 속 품명·수량을 AI가 읽어요.');e.target.value=''};
+$('scBack').onclick=()=>{$('sScan').classList.add('hide');$('sHome').classList.remove('hide');renderStaffHome()};
+$('lQ').addEventListener('keydown',e=>{if(e.key==='Enter')$('lGo').click()});
 $('lFrom').value=LQ.from;$('lTo').value=LQ.to;$('lFrom').max=$('lTo').max=ymd(new Date());
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const t=new Date();$('lTo').value=ymd(t);$('lFrom').value=b.dataset.q==='m'?ymd(new Date(t.getFullYear(),t.getMonth(),1)):ymd(addDays(t,-b.dataset.q));$('lGo').click()});
 $('lGo').onclick=()=>{let f=$('lFrom').value,t=$('lTo').value;if(!f||!t)return toast('조회 기간을 넣어 주세요');if(f>t)[f,t]=[t,f];
- LQ.from=f;LQ.to=t;LQ.st=+$('lS').value;lAll=false;$('lFrom').value=f;$('lTo').value=t;lDayF='';lLim=20;renderLedger();$('lCap').scrollIntoView({behavior:'smooth',block:'start'})};
+ LQ.from=f;LQ.to=t;LQ.st=+$('lS').value;LQ.cat=$('lC').value;LQ.q=$('lQ').value.trim();lAll=false;$('lFrom').value=f;$('lTo').value=t;lDayF='';lLim=20;renderLedger();$('lCap').scrollIntoView({behavior:'smooth',block:'start'})};
 renderBoss();renderStaffHome();
 </script>
 </body>
