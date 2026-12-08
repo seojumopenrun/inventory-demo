@@ -77,6 +77,30 @@ tfoot td{border-top:2px solid var(--line);border-bottom:0}
 .wrap{position:fixed;inset:0;background:rgba(20,26,45,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 .wrap.hide{display:none}
 .wrap .card{width:100%;max-width:620px;max-height:calc(100vh - 32px);overflow:auto;margin:0}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+.pnums{display:flex;gap:4px;align-items:center;margin:0 auto}
+.pb{min-width:38px;height:38px;border:1.5px solid var(--line);background:#fff;border-radius:9px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink)}
+.pb.on{background:var(--blue);border-color:var(--blue);color:#fff}.pb:disabled{opacity:.35;cursor:default}
+.pinfo{color:var(--sub);font-size:13.5px;white-space:nowrap}.pdot{color:var(--sub);padding:0 2px}
+.psz{font-size:13.5px;padding:7px 8px}
+.dlw{position:relative}
+.dlm{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1.5px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(20,30,60,.15);padding:6px;width:270px}
+.dlm.hide{display:none}
+.dlm button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:9px;cursor:pointer;font:inherit}
+.dlm button:hover{background:var(--soft)}.dlm b{display:block;font-size:15px}.dlm span{font-size:12.5px;color:var(--sub)}
+.rs{display:flex;gap:6px}.rs .chip{flex:1;padding:10px 6px}
+.qbox{background:var(--soft);border-radius:14px;padding:12px;margin-top:12px;display:grid;gap:10px}
+.qrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ql{font-size:13px;color:var(--sub);font-weight:700;width:76px}
+.qq{display:flex;gap:6px}.qq .chip{padding:7px 10px;font-size:13.5px}
+@media (max-width:640px){.ql{width:100%}.qrow input[type=date]{flex:1;min-width:0}}
+.lsum{margin:6px 0 6px;display:grid;gap:2px}
+.lrow{display:grid;grid-template-columns:92px 1fr 1fr;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.lrow:hover{background:var(--soft)}.lrow.on{background:#EEF3FF;outline:1.5px solid var(--blue)}
+.lrow.h{cursor:default;color:var(--sub);font-size:12.5px;font-weight:600}.lrow.h:hover{background:none}
+.lb{display:flex;align-items:center;gap:6px;min-width:0}.lb i{display:block;height:10px;border-radius:5px;min-width:2px}.lb b{font-size:13.5px;white-space:nowrap}
+.kin{color:#1D6B37;font-weight:700}.kout{color:#B4451F;font-weight:700}
+.dayf{display:inline-flex;gap:8px;align-items:center;background:#EEF3FF;color:var(--blue);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13.5px;margin:6px 0 8px}
+.dayf button{border:0;background:none;color:var(--blue);font-weight:800;cursor:pointer;font-size:15px}
 footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30px}
 @media (max-width:640px){.kpi{grid-template-columns:repeat(2,1fr)}.mode button{padding:7px 10px}}
 </style>
@@ -94,7 +118,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
       <div class="pin">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0">매장별 재고 현황</h2>
-        <div style="display:flex;gap:8px"><button class="btn g" id="goUp">엑셀·TXT 업로드</button><button class="btn g" id="csv">입고내역 내려받기</button><button class="btn" id="goStaff">+ 입고·출고 입력</button></div>
+        <div style="display:flex;gap:8px"><button class="btn g" id="goUp">엑셀·TXT 업로드</button><div class="dlw"><button class="btn g" id="csv" aria-haspopup="true">엑셀 내려받기 ▾</button><div class="dlm hide" id="dlm"><button data-dl="in"><b>입고 내역</b><span>날짜 · 상품 · 매장별 입고 수량</span></button><button data-dl="out"><b>출고 내역</b><span>날짜 · 상품 · 매장 · 수량 · 사유 · 입력 직원</span></button><button data-dl="stock"><b>현재 재고</b><span>상품별 1~3호점 재고 · 부족 매장</span></button></div></div><button class="btn" id="goStaff">+ 입고·출고 입력</button></div>
       </div>
       <div class="kpi" style="margin-top:14px">
         <div class="k"><span>등록 상품</span><b id="kProd"></b></div>
@@ -109,6 +133,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
       </div>
       </div>
       <div class="scroll"><table><thead><tr><th>상품</th><th>분류</th><th>최근 입고</th><th class="n">1호점</th><th class="n">2호점</th><th class="n">3호점</th><th class="n">합계</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="pager"><div id="pager" style="display:contents"></div><select id="ps" class="psz" aria-label="한 페이지 상품 수"><option value="10" selected>10개씩</option><option value="20">20개씩</option><option value="50">50개씩</option><option value="100">100개씩</option></select></div>
       <p style="color:var(--sub);font-size:13px;margin:10px 0 0">상품을 누르면 날짜별 입고 수량이 보여요 · 빨간 숫자 = 상품별 기준 수량 이하(부족). 실제 시스템은 200종이 등록됩니다.</p>
     </div>
     <div class="card hide" id="upCard">
@@ -118,14 +143,28 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn g" id="tpl">양식(CSV) 내려받기</button><button class="btn g" id="sample">예시 파일로 해보기</button></div>
       <div id="pv"></div>
     </div>
-    <div class="card"><h2>최근 입고·출고 기록</h2><ul class="list" id="log"><li style="color:var(--sub)">아직 기록이 없어요. '직원 화면'에서 입력해 보세요.</li></ul></div>
+    <div class="card" id="ledCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">일자별 입고·출고</h2>
+      </div>
+      <div class="qbox">
+        <div class="qrow"><label class="ql">조회 기간</label><input type="date" id="lFrom" aria-label="시작일"><span class="cat">~</span><input type="date" id="lTo" aria-label="종료일">
+          <span class="qq"><button class="chip" data-q="0">오늘</button><button class="chip" data-q="6">7일</button><button class="chip" data-q="29">30일</button><button class="chip" data-q="m">이번 달</button></span></div>
+        <div class="qrow"><label class="ql">매장 · 구분</label><select id="lS" aria-label="매장"><option value="-1">전체 매장</option><option value="0">1호점</option><option value="1">2호점</option><option value="2">3호점</option></select><span id="lK"></span>
+          <button class="btn" id="lGo" style="margin-left:auto">조회</button></div>
+      </div>
+      <p class="cat" id="lCap" style="margin:12px 0 0"></p>
+      <div class="lsum" id="lSum"></div>
+      <div id="lDay"></div>
+      <div class="scroll"><table><thead><tr><th>날짜</th><th>구분</th><th>상품</th><th>매장</th><th class="n">수량</th><th>사유</th><th>직원</th></tr></thead><tbody id="lTb"></tbody></table></div>
+      <div class="pager" id="lMoreBox"></div>
+    </div>
   </section>
 
   <!-- 직원 -->
   <section id="staff" class="hide">
     <div class="phone">
       <div class="card" id="sHome">
-        <div class="f"><label>내 매장</label><select id="store"><option value="0">1호점</option><option value="1" selected>2호점</option><option value="2">3호점</option></select></div>
+        <div class="f"><label>내 매장 · 직원</label><select id="store"><option value="0">1호점 · 이민지</option><option value="1" selected>2호점 · 박서준</option><option value="2">3호점 · 최유나</option></select></div>
         <button class="big" style="background:var(--blue)" id="bView"><span>재고 보기<small>우리 매장 재고</small></span><span>›</span></button>
         <button class="big" style="background:var(--green)" data-kind="in"><span>입고<small>물건이 들어왔어요</small></span><span>＋</span></button>
         <button class="big" style="background:var(--orange)" data-kind="out"><span>출고<small>판매·폐기·이동</small></span><span>－</span></button>
@@ -135,7 +174,8 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
         <h2 id="fTitle">입고 입력</h2>
         <div class="f"><label>분류</label><div style="display:flex;gap:8px" id="fCats"></div></div>
         <div class="f"><label>상품</label><select id="fProd"></select></div>
-        <div class="f" id="fDateBox"><label>입고 날짜</label><input type="date" id="fDate"></div>
+        <div class="f" id="fDateBox"><label id="fDL">입고 날짜</label><input type="date" id="fDate"></div>
+        <div class="f hide" id="fReasonBox"><label>출고 사유</label><div class="rs" id="fReason"></div></div>
         <div class="f"><label>현재 재고</label><input id="fNow" disabled></div>
         <div class="f"><label id="fQL">입고 수량</label>
           <div class="qty"><button id="minus">－</button><input id="fQty" type="number" min="1" value="10"><button id="plus">＋</button></div></div>
@@ -168,30 +208,62 @@ const today=new Date();
  P.forEach(p=>{const n=3+Math.floor(rnd()*3);const days=new Set();while(days.size<n)days.add(1+Math.floor(rnd()*27));
   [...days].sort((a,b)=>b-a).forEach(k=>{const base=p.min*2;const q=STORES.map(()=>rnd()<.25?0:Math.round(base*(.6+rnd()*.9)/2)*2);if(!q.some(v=>v))q[0]=base;p.hist.push({d:ymd(addDays(today,-k)),q})})})}
 const lastIn=p=>p.hist.reduce((a,h)=>h.d>a?h.d:a,'');
-let cat='전체',lowOnly=false,kind='in',todayIn=0,todayOut=0,flashId=null;const log=[];
+const STAFF=['이민지','박서준','최유나'],REASONS=['판매','폐기','매장 이동'];let reason='판매';
+/* 예시 출고 기록: 최근 2주 */
+const OUT=[];{let sd=11;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+ for(let k=13;k>=1;k--)for(let j=0;j<6;j++){const p=P[Math.floor(rnd()*P.length)],s=Math.floor(rnd()*3),x=rnd();
+  OUT.push({d:ymd(addDays(today,-k)),s,pid:p.id,n:x<.08?1+Math.floor(rnd()*3):2+Math.floor(rnd()*8),r:x<.08?'폐기':x<.14?'매장 이동':'판매',who:STAFF[s],t:pad(10+Math.floor(rnd()*10))+':'+pad(Math.floor(rnd()*60))})}}
+let pg=1,PS=10,cat='전체',lowOnly=false,kind='in',todayIn=0,todayOut=0,flashId=null;const log=[];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isLow=(p,s)=>p.q[s]<=p.min;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
 function renderCats(){$('cats').innerHTML=['전체',...CATS].map(c=>`<button class="chip ${c===cat?'on':''}" data-c="${c}">${c}</button>`).join(' ');
- document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;renderBoss()})}
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;pg=1;renderBoss()})}
+function renderPager(n,tp){const nums=[];for(let i=1;i<=tp;i++)if(i===1||i===tp||Math.abs(i-pg)<=2)nums.push(i);else if(nums[nums.length-1]!=='…')nums.push('…');
+ $('pager').innerHTML=`<span class="pinfo">${n?`${(pg-1)*PS+1}–${Math.min(pg*PS,n)}`:0} / ${n}종</span><div class="pnums"><button class="pb" data-p="${pg-1}" ${pg===1?'disabled':''} aria-label="이전">‹</button>${nums.map(x=>x==='…'?'<span class="pdot">…</span>':`<button class="pb ${x===pg?'on':''}" data-p="${x}">${x}</button>`).join('')}<button class="pb" data-p="${pg+1}" ${pg===tp?'disabled':''} aria-label="다음">›</button></div>`;
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pg=+b.dataset.p;renderBoss();$('tb').closest('.card').scrollIntoView({block:'start'})})}
+/* 일자별 입고·출고 (웹 화면) */
+let lKind='전체',lDayF='',lLim=20,lAll=false;const LQ={from:ymd(addDays(new Date(),-6)),to:ymd(new Date()),st:-1};
+function ledger(){const rows=[];P.forEach(p=>p.hist.forEach(h=>h.q.forEach((n,s)=>{if(n)rows.push({d:h.d,t:'',k:'입고',pid:p.id,s,n,r:'',who:''})})));
+ OUT.forEach(o=>rows.push({d:o.d,t:o.t,k:'출고',pid:o.pid,s:o.s,n:o.n,r:o.r,who:o.who}));return rows}
+function renderLedger(){const from=LQ.from,to=LQ.to,st=LQ.st;
+ $('lCap').innerHTML=`<b>${md(from,1)} ~ ${md(to,1)}</b> · ${st<0?'전체 매장':STORES[st]} 조회 결과`;
+ $('lK').innerHTML=['전체','입고','출고'].map(k=>`<button class="chip ${k===lKind?'on':''}" data-lk="${k}">${k}</button>`).join(' ');
+ document.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{lKind=b.dataset.lk;lLim=20;renderLedger()});
+ let rows=ledger().filter(r=>r.d>=from&&r.d<=to&&(st<0||r.s===st));
+ const days={};rows.forEach(r=>{const x=days[r.d]||(days[r.d]={i:0,o:0});r.k==='입고'?x.i+=r.n:x.o+=r.n});
+ const dk=Object.keys(days).sort().reverse(),mx=Math.max(1,...dk.map(d=>Math.max(days[d].i,days[d].o)));
+ const showDays=lAll?dk:dk.slice(0,7);
+ $('lSum').innerHTML=dk.length?`<div class="lrow h"><span>날짜</span><span>입고</span><span>출고</span></div>`+showDays.map(d=>`<div class="lrow ${d===lDayF?'on':''}" data-ld="${d}"><span class="nw">${md(d,1)}</span><span class="lb"><i style="width:${days[d].i/mx*80}%;background:var(--green)"></i><b class="kin">${days[d].i?'+'+days[d].i:'–'}</b></span><span class="lb"><i style="width:${days[d].o/mx*80}%;background:var(--orange)"></i><b class="kout">${days[d].o?'−'+days[d].o:'–'}</b></span></div>`).join('')+(dk.length>7?`<button class="btn g" id="lAllB" style="margin:6px 0 0;padding:8px 12px;font-size:13.5px">${lAll?'요약 접기':`요약 ${dk.length}일 모두 보기`}</button>`:'')+`<p class="cat" style="margin:6px 8px 0">날짜를 누르면 그날 기록만 아래 표에 보여요</p>`:'<p class="cat">이 기간에는 기록이 없어요.</p>';
+ if($('lAllB'))$('lAllB').onclick=()=>{lAll=!lAll;renderLedger()};
+ document.querySelectorAll('[data-ld]').forEach(b=>b.onclick=()=>{lDayF=lDayF===b.dataset.ld?'':b.dataset.ld;lLim=20;renderLedger()});
+ if(lDayF)rows=rows.filter(r=>r.d===lDayF);if(lKind!=='전체')rows=rows.filter(r=>r.k===lKind);
+ rows.sort((a,b)=>(b.d+(b.t||'99')).localeCompare(a.d+(a.t||'99'))||a.k.localeCompare(b.k));
+ $('lDay').innerHTML=lDayF?`<span class="dayf">${md(lDayF,1)} 기록만 보는 중 <button id="lDayX" aria-label="날짜 선택 해제">×</button></span>`:'';if(lDayF)$('lDayX').onclick=()=>{lDayF='';renderLedger()};
+ const ti=rows.filter(r=>r.k==='입고').reduce((a,r)=>a+r.n,0),tOut=rows.filter(r=>r.k==='출고').reduce((a,r)=>a+r.n,0);
+ $('lTb').innerHTML=rows.slice(0,lLim).map(r=>`<tr><td class="nw">${md(r.d)}${r.t?` <span class="cat">${r.t}</span>`:''}</td><td class="${r.k==='입고'?'kin':'kout'}">${r.k}</td><td>${esc(P[r.pid].name)}</td><td class="nw">${STORES[r.s]}</td><td class="n"><b class="${r.k==='입고'?'kin':'kout'}">${r.k==='입고'?'+':'−'}${r.n}</b></td><td class="nw cat">${r.r||'-'}</td><td class="nw cat">${r.who||'-'}</td></tr>`).join('')||'<tr><td colspan="7" class="cat">조건에 맞는 기록이 없어요.</td></tr>';
+ $('lMoreBox').innerHTML=`<span class="pinfo">${Math.min(lLim,rows.length)} / ${rows.length}건 · 입고 <b class="kin">+${ti}</b> · 출고 <b class="kout">−${tOut}</b></span>${rows.length>lLim?'<button class="btn g" id="lMore">20건 더 보기</button>':''}`;
+ if(rows.length>lLim)$('lMore').onclick=()=>{lLim+=20;renderLedger()}}
 function renderBoss(){
  renderCats();$('lowOnly').classList.toggle('on',lowOnly);
  const q=$('q').value.trim();
- const rows=P.filter(p=>(cat==='전체'||p.cat===cat)&&(!q||p.name.includes(q))&&(!lowOnly||p.q.some((_,s)=>isLow(p,s))));
+ const all=P.filter(p=>(cat==='전체'||p.cat===cat)&&(!q||p.name.includes(q))&&(!lowOnly||p.q.some((_,s)=>isLow(p,s))));
+ const tp=Math.max(1,Math.ceil(all.length/PS));if(pg>tp)pg=tp;const rows=all.slice((pg-1)*PS,pg*PS);renderPager(all.length,tp);
  $('tb').innerHTML=rows.map(p=>{const low=p.q.some((_,s)=>isLow(p,s));
   return `<tr data-id="${p.id}" class="${p.id===flashId||(window.upIds&&upIds.has(p.id))?'flash':''}"><td>${esc(p.name)}${low?'<span class="tag">부족</span>':''}</td><td class="cat">${esc(p.cat)}</td><td class="last">${lastIn(p)?md(lastIn(p)):'-'}</td>${p.q.map((v,s)=>`<td class="n ${isLow(p,s)?'low':''}">${v}</td>`).join('')}<td class="n"><b>${p.q.reduce((a,b)=>a+b,0)}</b></td></tr>`}).join('')||'<tr><td colspan="7" style="color:#8A90A2">조건에 맞는 상품이 없어요.</td></tr>';
  document.querySelectorAll('#tb tr[data-id]').forEach(r=>r.onclick=()=>openDetail(+r.dataset.id));
  $('kProd').textContent=P.length+'종 (예시)';$('kIn').textContent=todayIn+'개';$('kOut').textContent=todayOut+'개';
  $('kLow').textContent=P.filter(p=>p.q.some((_,s)=>isLow(p,s))).length+'종';
- if(log.length)$('log').innerHTML=log.slice(0,10).map(l=>`<li>${esc(l)}</li>`).join('');
+ renderLedger();
 }
 function renderStaffHome(){const s=+$('store').value;const lows=P.filter(p=>isLow(p,s));
  $('sLow').innerHTML=lows.length?`⚠ ${STORES[s]} 부족 재고 ${lows.length}종 · `+lows.slice(0,2).map(p=>`${esc(p.name)} ${p.q[s]}개`).join(', '):'부족한 재고가 없어요 👍'}
 function openForm(k){kind=k;const s=+$('store').value;$('sHome').classList.add('hide');$('sForm').classList.remove('hide');
  $('fTitle').textContent=(k==='in'?'입고':'출고')+' 입력 · '+STORES[s];$('fQL').textContent=(k==='in'?'입고':'출고')+' 수량';
  $('fSave').textContent=(k==='in'?'입고':'출고')+' 저장';$('fSave').style.background=k==='in'?'var(--green)':'var(--orange)';
- renderProd();$('fQty').value=10;$('fDate').value=ymd(new Date());$('fDate').max=ymd(new Date());$('fDateBox').classList.toggle('hide',k!=='in');upd()}
+ renderProd();$('fQty').value=10;$('fDate').value=ymd(new Date());$('fDate').max=ymd(new Date());$('fDL').textContent=(k==='in'?'입고':'출고')+' 날짜';$('fReasonBox').classList.toggle('hide',k!=='out');reason='판매';renderReason();upd()}
+function renderReason(){$('fReason').innerHTML=REASONS.map(r=>`<button class="chip ${r===reason?'on':''}" data-r="${r}">${r}</button>`).join('');document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reason=b.dataset.r;renderReason()})}
 function renderProd(){$('fCats').innerHTML=CATS.map(c=>`<button class="chip ${c===fCat?'on':''}" style="flex:1;padding:12px" data-fc="${c}">${c==='아이스크림'?'🍦 ':'🍪 '}${c}</button>`).join('');
  document.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{fCat=b.dataset.fc;renderProd();upd()});
  $('fProd').innerHTML=P.filter(p=>p.cat===fCat).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}
@@ -203,21 +275,27 @@ $('minus').onclick=()=>{$('fQty').value=Math.max(1,(+$('fQty').value||1)-1);upd(
 $('plus').onclick=()=>{$('fQty').value=(+$('fQty').value||0)+1;upd()};
 $('fQty').oninput=upd;$('fProd').onchange=upd;
 $('fSave').onclick=()=>{const s=+$('store').value,p=P[+$('fProd').value],n=parseInt($('fQty').value)||0;
- if(n<=0)return toast('수량을 입력해 주세요');if(kind==='out'&&n>p.q[s])return toast('현재 재고보다 많아요');
+ const d0=$('fDate').value||ymd(new Date());if(d0>ymd(new Date()))return toast('미래 날짜는 고를 수 없어요');if(n<=0)return toast('수량을 입력해 주세요');if(kind==='out'&&n>p.q[s])return toast('현재 재고보다 많아요');
  const d=$('fDate').value||ymd(new Date());if(kind==='in'&&d>ymd(new Date()))return toast('미래 날짜는 입고할 수 없어요');
  p.q[s]+=kind==='in'?n:-n;kind==='in'?todayIn+=n:todayOut+=n;flashId=p.id;
  if(kind==='in'){let e=p.hist.find(h=>h.d===d);if(!e){e={d,q:[0,0,0]};p.hist.push(e)}e.q[s]+=n}
- const t=new Date();log.unshift(`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} · ${STORES[s]} · ${p.name} · ${kind==='in'?`입고(${md(d)}) +`:'출고 −'}${n} → 재고 ${p.q[s]}개`);
+ else OUT.push({d,s,pid:p.id,n,r:reason,who:STAFF[s],t:hm()});
+ const t=new Date();log.unshift(`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} · ${STORES[s]} · ${p.name} · ${kind==='in'?`입고(${md(d)}) +`:`출고(${md(d)}·${reason}) −`}${n} → 재고 ${p.q[s]}개`);
  toast('저장했어요');upd();renderBoss();renderStaffHome()};
 $('fBack').onclick=()=>{$('sForm').classList.add('hide');$('sHome').classList.remove('hide');renderStaffHome()};
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>openForm(b.dataset.kind));
 $('bView').onclick=()=>{mode('boss');toast(STORES[+$('store').value]+' 재고는 표의 '+STORES[+$('store').value]+' 칸이에요')};
-$('store').onchange=renderStaffHome;$('q').oninput=renderBoss;$('lowOnly').onclick=()=>{lowOnly=!lowOnly;renderBoss()};
+$('store').onchange=renderStaffHome;$('q').oninput=()=>{pg=1;renderBoss()};$('lowOnly').onclick=()=>{lowOnly=!lowOnly;pg=1;renderBoss()};
+$('ps').onchange=()=>{PS=+$('ps').value;pg=1;renderBoss()};
 function mode(m){$('boss').classList.toggle('hide',m!=='boss');$('staff').classList.toggle('hide',m!=='staff');$('mBoss').classList.toggle('on',m==='boss');$('mStaff').classList.toggle('on',m==='staff');window.scrollTo(0,0)}
 $('mBoss').onclick=()=>mode('boss');$('mStaff').onclick=()=>mode('staff');$('goStaff').onclick=()=>mode('staff');
 function dl(name,rows){const q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v;
  const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
-$('csv').onclick=()=>dl('입고내역_'+ymd(new Date())+'.csv',[['상품','분류','입고날짜',...STORES,'기준수량','합계'],...P.flatMap(p=>p.hist.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(h=>[p.name,p.cat,h.d,...h.q,p.min,h.q.reduce((a,b)=>a+b,0)]))]);
+$('csv').onclick=e=>{e.stopPropagation();$('dlm').classList.toggle('hide')};document.addEventListener('click',()=>$('dlm').classList.add('hide'));
+const DL={in:()=>dl('입고내역_'+ymd(new Date())+'.csv',[['상품','분류','입고날짜',...STORES,'기준수량','합계'],...P.flatMap(p=>p.hist.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(h=>[p.name,p.cat,h.d,...h.q,p.min,h.q.reduce((a,b)=>a+b,0)]))]),
+ out:()=>dl('출고내역_'+ymd(new Date())+'.csv',[['출고날짜','입력시각','상품','분류','매장','수량','사유','입력 직원'],...OUT.slice().sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t)).map(o=>[o.d,o.t,P[o.pid].name,P[o.pid].cat,STORES[o.s],o.n,o.r,o.who])]),
+ stock:()=>dl('현재재고_'+ymd(new Date())+'.csv',[['상품','분류',...STORES,'합계','기준수량','부족 매장'],...P.map(p=>[p.name,p.cat,...p.q,p.q.reduce((a,b)=>a+b,0),p.min,STORES.filter((_,s)=>isLow(p,s)).join(' ')])])};
+document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{$('dlm').classList.add('hide');DL[b.dataset.dl]()});
 /* 일괄 업로드 · 입고날짜 */
 const HEAD=['상품','분류','입고날짜',...STORES,'기준수량'];let pending=null;window.upIds=null;
 $('goUp').onclick=()=>{$('upCard').classList.remove('hide');$('upCard').scrollIntoView({behavior:'smooth'})};
@@ -280,7 +358,7 @@ function applyUp(){if(!pending)return;const ids=new Set();
    else{p.hist.push({d:x.d,q:x.q.slice()});x.q.forEach((v,s)=>p.q[s]+=v)}}
   ids.add(p.id)});
  log.unshift(`${hm()} · 일괄 업로드 · ${pending.length}줄 반영`);
- window.upIds=ids;cat='전체';$('q').value='';lowOnly=false;pending=null;$('pv').innerHTML='';$('upCard').classList.add('hide');
+ window.upIds=ids;cat='전체';pg=1;$('q').value='';lowOnly=false;pending=null;$('pv').innerHTML='';$('upCard').classList.add('hide');
  renderBoss();renderStaffHome();toast(ids.size+'개 상품을 반영했어요');setTimeout(()=>{window.upIds=null},1500);window.scrollTo(0,0)}
 /* 상품 상세 · 날짜별 입고 */
 function openDetail(id){const p=P[id];const hs=p.hist.slice().sort((a,b)=>b.d.localeCompare(a.d));const tot=STORES.map((_,s)=>hs.reduce((a,h)=>a+h.q[s],0));
@@ -290,11 +368,17 @@ function openDetail(id){const p=P[id];const hs=p.hist.slice().sort((a,b)=>b.d.lo
  <h3 style="margin:0 0 8px;font-size:16px">날짜별 입고 수량 <span class="cat">· ${hs.length}회</span></h3>
  <div class="scroll"><table style="min-width:0"><thead><tr><th>입고날짜</th>${STORES.map(s=>`<th class="n">${s}</th>`).join('')}<th class="n">합계</th><th class="bc" style="width:28%"></th></tr></thead><tbody>
  ${hs.map(h=>{const t=h.q.reduce((a,b)=>a+b,0);return`<tr><td class="nw">${md(h.d,1)}</td>${h.q.map(v=>`<td class="n">${v||'<span class="cat">–</span>'}</td>`).join('')}<td class="n"><b>${t}</b></td><td class="bc"><div class="bar" style="width:${t/mx*100}%"></div></td></tr>`}).join('')||'<tr><td colspan="6" class="cat">입고 기록이 없어요.</td></tr>'}
- </tbody>${hs.length?`<tfoot><tr><td><b>합계</b></td>${tot.map(v=>`<td class="n"><b>${v}</b></td>`).join('')}<td class="n"><b>${tot.reduce((a,b)=>a+b,0)}</b></td><td class="bc"></td></tr></tfoot>`:''}</table></div>`;
+ </tbody>${hs.length?`<tfoot><tr><td><b>합계</b></td>${tot.map(v=>`<td class="n"><b>${v}</b></td>`).join('')}<td class="n"><b>${tot.reduce((a,b)=>a+b,0)}</b></td><td class="bc"></td></tr></tfoot>`:''}</table></div>
+ ${(()=>{const os=OUT.filter(o=>o.pid===p.id).sort((a,b)=>(b.d+b.t).localeCompare(a.d+a.t));return `<h3 style="margin:18px 0 8px;font-size:16px">최근 출고 <span class="cat">· ${os.length}건 · 합계 ${os.reduce((a,o)=>a+o.n,0)}개</span></h3>
+ <div class="scroll"><table style="min-width:0"><thead><tr><th>출고날짜</th><th>매장</th><th class="n">수량</th><th>사유</th><th>직원</th></tr></thead><tbody>${os.slice(0,8).map(o=>`<tr><td class="nw">${md(o.d,1)}</td><td class="nw">${STORES[o.s]}</td><td class="n"><b>${o.n}</b></td><td class="nw">${o.r}</td><td class="nw cat">${o.who}</td></tr>`).join('')||'<tr><td colspan="5" class="cat">출고 기록이 없어요.</td></tr>'}</tbody></table></div>${os.length>8?`<p class="cat" style="margin:6px 0 0">최근 8건만 보여요 · 전체는 [엑셀 내려받기 → 출고 내역]</p>`:''}`})()}`;
  $('dWrap').classList.remove('hide');$('dClose').onclick=closeDetail}
 function closeDetail(){$('dWrap').classList.add('hide')}
 $('dWrap').onclick=e=>{if(e.target===$('dWrap'))closeDetail()};addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
 const hh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');hh();addEventListener('resize',hh);
+$('lFrom').value=LQ.from;$('lTo').value=LQ.to;$('lFrom').max=$('lTo').max=ymd(new Date());
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const t=new Date();$('lTo').value=ymd(t);$('lFrom').value=b.dataset.q==='m'?ymd(new Date(t.getFullYear(),t.getMonth(),1)):ymd(addDays(t,-b.dataset.q));$('lGo').click()});
+$('lGo').onclick=()=>{let f=$('lFrom').value,t=$('lTo').value;if(!f||!t)return toast('조회 기간을 넣어 주세요');if(f>t)[f,t]=[t,f];
+ LQ.from=f;LQ.to=t;LQ.st=+$('lS').value;lAll=false;$('lFrom').value=f;$('lTo').value=t;lDayF='';lLim=20;renderLedger();$('lCap').scrollIntoView({behavior:'smooth',block:'start'})};
 renderBoss();renderStaffHome();
 </script>
 </body>
