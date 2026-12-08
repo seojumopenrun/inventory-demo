@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>매장 재고 관리 데모</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#EEF1F6;--card:#fff;--ink:#1B1E2B;--sub:#5B6070;--line:#E3E7F0;--blue:#2F55D4;--green:#16A34A;--orange:#E8590C;--red:#D93A3A;--soft:#F6F8FC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px}
+header{background:#1F2A44;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header b{font-size:18px}
+.demo{font-size:12px;background:#FFD23F;color:#1B1E2B;border-radius:6px;padding:2px 8px;font-weight:700}
+.mode{margin-left:auto;display:flex;background:#2B3757;border-radius:10px;padding:3px}
+.mode button{border:0;background:none;color:#C9D1E6;padding:8px 14px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
+.mode button.on{background:#fff;color:#1F2A44}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+.card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 6px 20px rgba(20,30,60,.06);margin-bottom:16px}
+h2{margin:0 0 12px;font-size:20px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.k{background:var(--soft);border-radius:12px;padding:12px}
+.k span{font-size:13px;color:var(--sub)}.k b{display:block;font-size:22px;margin-top:2px}
+.k.r{background:#FDF1F1}.k.r b{color:var(--red)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+input,select{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+.tools input{flex:1;min-width:180px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer}
+.chip.on{border-color:var(--blue);color:var(--blue);background:#F2F5FF}
+.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;font-size:15px;cursor:pointer;background:var(--blue);color:#fff}
+.btn.g{background:#E8ECF7;color:var(--blue)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th{background:var(--soft);color:var(--sub);font-weight:600;text-align:left;padding:10px;font-size:14px}
+td{padding:10px;border-bottom:1px solid #EEF0F5}
+.n{text-align:right}.low{color:var(--red);font-weight:800}
+.tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:#FDECEC;color:var(--red);margin-left:6px}
+.cat{color:#8A90A2;font-size:13px}
+.flash{animation:fl 1.2s ease-out}
+@keyframes fl{from{background:#FFF3B0}to{background:transparent}}
+/* 직원 */
+.phone{max-width:380px;margin:0 auto}
+.big{display:flex;justify-content:space-between;align-items:center;border-radius:18px;padding:22px 18px;color:#fff;font-size:22px;font-weight:800;margin-bottom:12px;cursor:pointer;border:0;width:100%;text-align:left}
+.big small{display:block;font-size:13px;font-weight:500;opacity:.9;margin-top:4px}
+.note{background:#FFF7E0;border:1.5px solid #F5D27A;border-radius:12px;padding:10px 12px;font-size:14px;color:#6B5200}
+.f{margin-bottom:12px}.f label{display:block;font-size:13px;color:var(--sub);font-weight:600;margin-bottom:5px}
+.f input,.f select{width:100%}
+.qty{display:flex;align-items:center;justify-content:space-between}
+.qty button{width:64px;height:64px;border-radius:16px;border:0;background:#EEF1F8;color:var(--blue);font-size:32px;font-weight:800;cursor:pointer}
+.qty input{width:110px;text-align:center;font-size:36px;font-weight:800;border:0}
+.prev{background:#EAF7EE;border:1.5px solid #9BD3AE;color:#1D6B37;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.prev.out{background:#FFF1E8;border-color:#F4B98E;color:#8A3B0A}
+.save{width:100%;padding:16px;font-size:18px}
+.list li{padding:8px 0;border-bottom:1px solid #EEF0F5;list-style:none;font-size:14px}
+.list{padding:0;margin:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1B1E2B;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:.3s;pointer-events:none}
+.toast.on{opacity:1}
+.hide{display:none}
+footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30px}
+@media (max-width:640px){.kpi{grid-template-columns:repeat(2,1fr)}.mode button{padding:7px 10px}}
+</style>
+</head>
+<body>
+<header>
+  <b>🍦 매장 재고 관리</b><span class="demo">데모 · 예시 데이터</span>
+  <div class="mode"><button id="mBoss" class="on">대표 화면</button><button id="mStaff">직원 화면</button></div>
+</header>
+
+<main>
+  <!-- 대표 -->
+  <section id="boss">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0">매장별 재고 현황</h2>
+        <div style="display:flex;gap:8px"><button class="btn g" id="csv">엑셀(CSV) 내려받기</button><button class="btn" id="goStaff">+ 입고·출고 입력</button></div>
+      </div>
+      <div class="kpi" style="margin-top:14px">
+        <div class="k"><span>등록 상품</span><b id="kProd"></b></div>
+        <div class="k"><span>오늘 입고</span><b id="kIn">0개</b></div>
+        <div class="k"><span>오늘 출고</span><b id="kOut">0개</b></div>
+        <div class="k r"><span>부족 재고</span><b id="kLow"></b></div>
+      </div>
+      <div class="tools">
+        <input id="q" placeholder="🔍 상품 이름으로 검색">
+        <span id="cats"></span>
+        <button class="chip" id="lowOnly">부족만 보기</button>
+      </div>
+      <div class="scroll"><table><thead><tr><th>상품</th><th>분류</th><th class="n">1호점</th><th class="n">2호점</th><th class="n">3호점</th><th class="n">합계</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <p style="color:var(--sub);font-size:13px;margin:10px 0 0">빨간 숫자 = 상품별 기준 수량 이하(부족). 실제 시스템은 200종이 등록됩니다.</p>
+    </div>
+    <div class="card"><h2>최근 입고·출고 기록</h2><ul class="list" id="log"><li style="color:var(--sub)">아직 기록이 없어요. '직원 화면'에서 입력해 보세요.</li></ul></div>
+  </section>
+
+  <!-- 직원 -->
+  <section id="staff" class="hide">
+    <div class="phone">
+      <div class="card" id="sHome">
+        <div class="f"><label>내 매장</label><select id="store"><option value="0">1호점</option><option value="1" selected>2호점</option><option value="2">3호점</option></select></div>
+        <button class="big" style="background:var(--blue)" id="bView"><span>재고 보기<small>우리 매장 재고</small></span><span>›</span></button>
+        <button class="big" style="background:var(--green)" data-kind="in"><span>입고<small>물건이 들어왔어요</small></span><span>＋</span></button>
+        <button class="big" style="background:var(--orange)" data-kind="out"><span>출고<small>판매·폐기·이동</small></span><span>－</span></button>
+        <div class="note" id="sLow"></div>
+      </div>
+      <div class="card hide" id="sForm">
+        <h2 id="fTitle">입고 입력</h2>
+        <div class="f"><label>상품</label><select id="fProd"></select></div>
+        <div class="f"><label>현재 재고</label><input id="fNow" disabled></div>
+        <div class="f"><label id="fQL">입고 수량</label>
+          <div class="qty"><button id="minus">－</button><input id="fQty" type="number" min="1" value="10"><button id="plus">＋</button></div></div>
+        <div class="prev" id="fPrev"></div>
+        <button class="btn save" id="fSave">저장</button>
+        <button class="btn g save" style="margin-top:8px" id="fBack">처음으로</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<footer>화면 시연용 데모입니다. 입력한 내용은 이 창에서만 바뀌고 저장되지 않습니다(새로고침하면 처음으로).</footer>
+
+<script>
+const STORES=['1호점','2호점','3호점'];
+const P=[
+['바닐라 컵 아이스크림','아이스크림',[48,32,25],10],['초코 콘 아이스크림','아이스크림',[3,21,18],8],['딸기 바 아이스크림','아이스크림',[36,40,29],10],
+['녹차 파인트','아이스크림',[12,2,9],5],['쿠키앤크림 파인트','아이스크림',[8,11,6],5],['망고 샤베트','아이스크림',[20,4,15],6],
+['버터 쿠키 (대)','과자',[22,17,30],8],['감자칩 오리지널','과자',[55,47,61],15],['초코 웨하스','과자',[14,10,1],6],
+['밀크 캔디','과자',[80,66,72],20],['새우맛 스낵','과자',[33,29,7],10],['고구마 스틱','과자',[18,25,22],8],
+['탄산음료 500ml','음료',[40,38,44],12],['생수 500ml','음료',[60,72,58],20],['아이스 커피 컵','음료',[9,14,3],6]
+].map((r,i)=>({id:i,name:r[0],cat:r[1],q:r[2],min:r[3]}));
+let cat='전체',lowOnly=false,kind='in',todayIn=0,todayOut=0,flashId=null;const log=[];
+const $=id=>document.getElementById(id);
+const isLow=(p,s)=>p.q[s]<=p.min;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
+function renderCats(){$('cats').innerHTML=['전체','아이스크림','과자','음료'].map(c=>`<button class="chip ${c===cat?'on':''}" data-c="${c}">${c}</button>`).join(' ');
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;renderBoss()})}
+function renderBoss(){
+ renderCats();$('lowOnly').classList.toggle('on',lowOnly);
+ const q=$('q').value.trim();
+ const rows=P.filter(p=>(cat==='전체'||p.cat===cat)&&(!q||p.name.includes(q))&&(!lowOnly||p.q.some((_,s)=>isLow(p,s))));
+ $('tb').innerHTML=rows.map(p=>{const low=p.q.some((_,s)=>isLow(p,s));
+  return `<tr class="${p.id===flashId?'flash':''}"><td>${p.name}${low?'<span class="tag">부족</span>':''}</td><td class="cat">${p.cat}</td>${p.q.map((v,s)=>`<td class="n ${isLow(p,s)?'low':''}">${v}</td>`).join('')}<td class="n"><b>${p.q.reduce((a,b)=>a+b,0)}</b></td></tr>`}).join('')||'<tr><td colspan="6" style="color:#8A90A2">조건에 맞는 상품이 없어요.</td></tr>';
+ $('kProd').textContent=P.length+'종 (예시)';$('kIn').textContent=todayIn+'개';$('kOut').textContent=todayOut+'개';
+ $('kLow').textContent=P.filter(p=>p.q.some((_,s)=>isLow(p,s))).length+'종';
+ if(log.length)$('log').innerHTML=log.slice(0,10).map(l=>`<li>${l}</li>`).join('');
+}
+function renderStaffHome(){const s=+$('store').value;const lows=P.filter(p=>isLow(p,s));
+ $('sLow').innerHTML=lows.length?`⚠ ${STORES[s]} 부족 재고 ${lows.length}종 · `+lows.slice(0,2).map(p=>`${p.name} ${p.q[s]}개`).join(', '):'부족한 재고가 없어요 👍'}
+function openForm(k){kind=k;const s=+$('store').value;$('sHome').classList.add('hide');$('sForm').classList.remove('hide');
+ $('fTitle').textContent=(k==='in'?'입고':'출고')+' 입력 · '+STORES[s];$('fQL').textContent=(k==='in'?'입고':'출고')+' 수량';
+ $('fSave').textContent=(k==='in'?'입고':'출고')+' 저장';$('fSave').style.background=k==='in'?'var(--green)':'var(--orange)';
+ $('fProd').innerHTML=P.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');$('fQty').value=10;upd()}
+function upd(){const s=+$('store').value,p=P[+$('fProd').value],n=Math.max(0,parseInt($('fQty').value)||0);
+ $('fNow').value=p.q[s]+'개';const after=kind==='in'?p.q[s]+n:p.q[s]-n;
+ $('fPrev').className='prev'+(kind==='out'?' out':'');
+ $('fPrev').innerHTML=after<0?`⚠ 현재 재고(${p.q[s]}개)보다 많이 출고할 수 없어요`:`저장하면 재고 ${p.q[s]} → <b>${after}개</b>`}
+$('minus').onclick=()=>{$('fQty').value=Math.max(1,(+$('fQty').value||1)-1);upd()};
+$('plus').onclick=()=>{$('fQty').value=(+$('fQty').value||0)+1;upd()};
+$('fQty').oninput=upd;$('fProd').onchange=upd;
+$('fSave').onclick=()=>{const s=+$('store').value,p=P[+$('fProd').value],n=parseInt($('fQty').value)||0;
+ if(n<=0)return toast('수량을 입력해 주세요');if(kind==='out'&&n>p.q[s])return toast('현재 재고보다 많아요');
+ p.q[s]+=kind==='in'?n:-n;kind==='in'?todayIn+=n:todayOut+=n;flashId=p.id;
+ const t=new Date();log.unshift(`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} · ${STORES[s]} · ${p.name} · ${kind==='in'?'입고 +':'출고 −'}${n} → 재고 ${p.q[s]}개`);
+ toast('저장했어요');upd();renderBoss();renderStaffHome()};
+$('fBack').onclick=()=>{$('sForm').classList.add('hide');$('sHome').classList.remove('hide');renderStaffHome()};
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>openForm(b.dataset.kind));
+$('bView').onclick=()=>{mode('boss');toast(STORES[+$('store').value]+' 재고는 표의 '+STORES[+$('store').value]+' 칸이에요')};
+$('store').onchange=renderStaffHome;$('q').oninput=renderBoss;$('lowOnly').onclick=()=>{lowOnly=!lowOnly;renderBoss()};
+function mode(m){$('boss').classList.toggle('hide',m!=='boss');$('staff').classList.toggle('hide',m!=='staff');$('mBoss').classList.toggle('on',m==='boss');$('mStaff').classList.toggle('on',m==='staff');window.scrollTo(0,0)}
+$('mBoss').onclick=()=>mode('boss');$('mStaff').onclick=()=>mode('staff');$('goStaff').onclick=()=>mode('staff');
+$('csv').onclick=()=>{const rows=[['상품','분류',...STORES,'합계'],...P.map(p=>[p.name,p.cat,...p.q,p.q.reduce((a,b)=>a+b,0)])];
+ const blob=new Blob(['﻿'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='재고현황_예시.csv';a.click()};
+renderBoss();renderStaffHome();
+</script>
+</body>
+</html>
