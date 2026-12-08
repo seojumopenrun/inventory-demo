@@ -89,6 +89,7 @@ tfoot td{border-top:2px solid var(--line);border-bottom:0}
 .dlm button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:9px;cursor:pointer;font:inherit}
 .dlm button:hover{background:var(--soft)}.dlm b{display:block;font-size:15px}.dlm span{font-size:12.5px;color:var(--sub)}
 .rs{display:flex;gap:6px}.rs .chip{flex:1;padding:10px 6px}
+.pin2{padding-bottom:12px}
 .qbox{background:var(--soft);border-radius:14px;padding:12px;margin-top:12px;display:grid;gap:10px}
 .qrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ql{font-size:13px;color:var(--sub);font-weight:700;width:76px}
 .qq{display:flex;gap:6px}.qq .chip{padding:7px 10px;font-size:13.5px}
@@ -156,6 +157,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
       <div id="pv"></div>
     </div>
     <div class="card" id="ledCard">
+      <div class="pin pin2">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">일자별 입고·출고</h2>
       </div>
       <div class="qbox">
@@ -164,6 +166,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
         <div class="qrow"><label class="ql" for="lQ">상품</label><input id="lQ" list="lQL" placeholder="🔍 상품 이름 (비우면 전체)" style="flex:1;min-width:180px"><datalist id="lQL"></datalist></div>
         <div class="qrow"><label class="ql">매장 · 분류</label><select id="lS" aria-label="매장"><option value="-1">전체 매장</option><option value="0">1호점</option><option value="1">2호점</option><option value="2">3호점</option></select><select id="lC" aria-label="분류"><option value="">전체 분류</option><option>아이스크림</option><option>과자</option></select><span class="ql" style="width:auto;margin-left:6px">구분</span><span id="lK"></span>
           <button class="btn" id="lGo" style="margin-left:auto">조회</button></div>
+      </div>
       </div>
       <p class="cat" id="lCap" style="margin:12px 0 0"></p>
       <div class="lsum" id="lSum"></div>
@@ -441,7 +444,7 @@ $('lQ').addEventListener('keydown',e=>{if(e.key==='Enter')$('lGo').click()});
 $('lFrom').value=LQ.from;$('lTo').value=LQ.to;$('lFrom').max=$('lTo').max=ymd(new Date());
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const t=new Date();$('lTo').value=ymd(t);$('lFrom').value=b.dataset.q==='m'?ymd(new Date(t.getFullYear(),t.getMonth(),1)):ymd(addDays(t,-b.dataset.q));$('lGo').click()});
 $('lGo').onclick=()=>{let f=$('lFrom').value,t=$('lTo').value;if(!f||!t)return toast('조회 기간을 넣어 주세요');if(f>t)[f,t]=[t,f];
- LQ.from=f;LQ.to=t;LQ.st=+$('lS').value;LQ.cat=$('lC').value;LQ.q=$('lQ').value.trim();lAll=false;$('lFrom').value=f;$('lTo').value=t;lDayF='';lLim=20;renderLedger();$('lCap').scrollIntoView({behavior:'smooth',block:'start'})};
+ LQ.from=f;LQ.to=t;LQ.st=+$('lS').value;LQ.cat=$('lC').value;LQ.q=$('lQ').value.trim();lAll=false;$('lFrom').value=f;$('lTo').value=t;lDayF='';lLim=20;renderLedger();const c=$('lCap');c.style.scrollMarginTop=(innerWidth>=700?document.querySelector('header').offsetHeight+document.querySelector('.pin2').offsetHeight:document.querySelector('header').offsetHeight)+8+'px';c.scrollIntoView({behavior:'smooth',block:'start'})};
 renderBoss();renderStaffHome();
 </script>
 </body>
