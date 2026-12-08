@@ -56,6 +56,15 @@ td{padding:10px;border-bottom:1px solid #EEF0F5}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1B1E2B;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:.3s;pointer-events:none}
 .toast.on{opacity:1}
 .hide{display:none}
+.up{display:block;border:2px dashed #B9C3DD;border-radius:14px;padding:18px;text-align:center;background:var(--soft);cursor:pointer}
+.up.drag{border-color:var(--blue);background:#F2F5FF}
+.up b{display:block;font-size:16px;margin-bottom:4px}.up span{color:var(--sub);font-size:13.5px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.steps div{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--sub)}.steps b{color:var(--ink);display:block;font-size:14px}
+.st{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px}
+.st.new{background:#E7F0FF;color:var(--blue)}.st.upd{background:#EAF7EE;color:#1D6B37}.st.err{background:#FDECEC;color:var(--red)}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;font-size:14px;font-weight:700}
+@media (max-width:640px){.steps{grid-template-columns:1fr}}
 footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30px}
 @media (max-width:640px){.kpi{grid-template-columns:repeat(2,1fr)}.mode button{padding:7px 10px}}
 </style>
@@ -72,7 +81,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0">매장별 재고 현황</h2>
-        <div style="display:flex;gap:8px"><button class="btn g" id="csv">엑셀(CSV) 내려받기</button><button class="btn" id="goStaff">+ 입고·출고 입력</button></div>
+        <div style="display:flex;gap:8px"><button class="btn g" id="goUp">엑셀·TXT 업로드</button><button class="btn g" id="csv">엑셀(CSV) 내려받기</button><button class="btn" id="goStaff">+ 입고·출고 입력</button></div>
       </div>
       <div class="kpi" style="margin-top:14px">
         <div class="k"><span>등록 상품</span><b id="kProd"></b></div>
@@ -87,6 +96,13 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
       </div>
       <div class="scroll"><table><thead><tr><th>상품</th><th>분류</th><th class="n">1호점</th><th class="n">2호점</th><th class="n">3호점</th><th class="n">합계</th></tr></thead><tbody id="tb"></tbody></table></div>
       <p style="color:var(--sub);font-size:13px;margin:10px 0 0">빨간 숫자 = 상품별 기준 수량 이하(부족). 실제 시스템은 200종이 등록됩니다.</p>
+    </div>
+    <div class="card hide" id="upCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">상품·재고 일괄 업로드</h2><button class="btn g" id="upClose">닫기</button></div>
+      <div class="steps"><div><b>① 양식 받기</b>상품 · 분류(아이스크림/과자) · 1호점 · 2호점 · 3호점 · 기준수량</div><div><b>② 파일 올리기</b>엑셀(.xlsx) · CSV · TXT(탭/쉼표 구분)</div><div><b>③ 확인 후 반영</b>같은 이름은 수량 수정, 새 이름은 상품 추가</div></div>
+      <label class="up" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden><b>📄 파일을 끌어다 놓거나 눌러서 선택</b><span style="display:block">200종도 한 번에 올라가요 · 첫 줄은 제목 줄</span></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn g" id="tpl">양식(CSV) 내려받기</button><button class="btn g" id="sample">예시 파일로 해보기</button></div>
+      <div id="pv"></div>
     </div>
     <div class="card"><h2>최근 입고·출고 기록</h2><ul class="list" id="log"><li style="color:var(--sub)">아직 기록이 없어요. '직원 화면'에서 입력해 보세요.</li></ul></div>
   </section>
@@ -103,6 +119,7 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
       </div>
       <div class="card hide" id="sForm">
         <h2 id="fTitle">입고 입력</h2>
+        <div class="f"><label>분류</label><div style="display:flex;gap:8px" id="fCats"></div></div>
         <div class="f"><label>상품</label><select id="fProd"></select></div>
         <div class="f"><label>현재 재고</label><input id="fNow" disabled></div>
         <div class="f"><label id="fQL">입고 수량</label>
@@ -117,37 +134,42 @@ footer{text-align:center;color:var(--sub);font-size:12.5px;padding:10px 16px 30p
 <div class="toast" id="toast"></div>
 <footer>화면 시연용 데모입니다. 입력한 내용은 이 창에서만 바뀌고 저장되지 않습니다(새로고침하면 처음으로).</footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-const STORES=['1호점','2호점','3호점'];
+const STORES=['1호점','2호점','3호점'];const CATS=['아이스크림','과자'];let fCat='아이스크림';
 const P=[
 ['바닐라 컵 아이스크림','아이스크림',[48,32,25],10],['초코 콘 아이스크림','아이스크림',[3,21,18],8],['딸기 바 아이스크림','아이스크림',[36,40,29],10],
 ['녹차 파인트','아이스크림',[12,2,9],5],['쿠키앤크림 파인트','아이스크림',[8,11,6],5],['망고 샤베트','아이스크림',[20,4,15],6],
 ['버터 쿠키 (대)','과자',[22,17,30],8],['감자칩 오리지널','과자',[55,47,61],15],['초코 웨하스','과자',[14,10,1],6],
 ['밀크 캔디','과자',[80,66,72],20],['새우맛 스낵','과자',[33,29,7],10],['고구마 스틱','과자',[18,25,22],8],
-['탄산음료 500ml','음료',[40,38,44],12],['생수 500ml','음료',[60,72,58],20],['아이스 커피 컵','음료',[9,14,3],6]
+['초코 아이스바','아이스크림',[40,38,44],12],['팥 아이스바','아이스크림',[60,72,58],20],['카라멜 팝콘','과자',[9,14,3],6]
 ].map((r,i)=>({id:i,name:r[0],cat:r[1],q:r[2],min:r[3]}));
 let cat='전체',lowOnly=false,kind='in',todayIn=0,todayOut=0,flashId=null;const log=[];
 const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isLow=(p,s)=>p.q[s]<=p.min;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
-function renderCats(){$('cats').innerHTML=['전체','아이스크림','과자','음료'].map(c=>`<button class="chip ${c===cat?'on':''}" data-c="${c}">${c}</button>`).join(' ');
+function renderCats(){$('cats').innerHTML=['전체',...CATS].map(c=>`<button class="chip ${c===cat?'on':''}" data-c="${c}">${c}</button>`).join(' ');
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;renderBoss()})}
 function renderBoss(){
  renderCats();$('lowOnly').classList.toggle('on',lowOnly);
  const q=$('q').value.trim();
  const rows=P.filter(p=>(cat==='전체'||p.cat===cat)&&(!q||p.name.includes(q))&&(!lowOnly||p.q.some((_,s)=>isLow(p,s))));
  $('tb').innerHTML=rows.map(p=>{const low=p.q.some((_,s)=>isLow(p,s));
-  return `<tr class="${p.id===flashId?'flash':''}"><td>${p.name}${low?'<span class="tag">부족</span>':''}</td><td class="cat">${p.cat}</td>${p.q.map((v,s)=>`<td class="n ${isLow(p,s)?'low':''}">${v}</td>`).join('')}<td class="n"><b>${p.q.reduce((a,b)=>a+b,0)}</b></td></tr>`}).join('')||'<tr><td colspan="6" style="color:#8A90A2">조건에 맞는 상품이 없어요.</td></tr>';
+  return `<tr class="${p.id===flashId||(window.upIds&&upIds.has(p.id))?'flash':''}"><td>${esc(p.name)}${low?'<span class="tag">부족</span>':''}</td><td class="cat">${esc(p.cat)}</td>${p.q.map((v,s)=>`<td class="n ${isLow(p,s)?'low':''}">${v}</td>`).join('')}<td class="n"><b>${p.q.reduce((a,b)=>a+b,0)}</b></td></tr>`}).join('')||'<tr><td colspan="6" style="color:#8A90A2">조건에 맞는 상품이 없어요.</td></tr>';
  $('kProd').textContent=P.length+'종 (예시)';$('kIn').textContent=todayIn+'개';$('kOut').textContent=todayOut+'개';
  $('kLow').textContent=P.filter(p=>p.q.some((_,s)=>isLow(p,s))).length+'종';
- if(log.length)$('log').innerHTML=log.slice(0,10).map(l=>`<li>${l}</li>`).join('');
+ if(log.length)$('log').innerHTML=log.slice(0,10).map(l=>`<li>${esc(l)}</li>`).join('');
 }
 function renderStaffHome(){const s=+$('store').value;const lows=P.filter(p=>isLow(p,s));
- $('sLow').innerHTML=lows.length?`⚠ ${STORES[s]} 부족 재고 ${lows.length}종 · `+lows.slice(0,2).map(p=>`${p.name} ${p.q[s]}개`).join(', '):'부족한 재고가 없어요 👍'}
+ $('sLow').innerHTML=lows.length?`⚠ ${STORES[s]} 부족 재고 ${lows.length}종 · `+lows.slice(0,2).map(p=>`${esc(p.name)} ${p.q[s]}개`).join(', '):'부족한 재고가 없어요 👍'}
 function openForm(k){kind=k;const s=+$('store').value;$('sHome').classList.add('hide');$('sForm').classList.remove('hide');
  $('fTitle').textContent=(k==='in'?'입고':'출고')+' 입력 · '+STORES[s];$('fQL').textContent=(k==='in'?'입고':'출고')+' 수량';
  $('fSave').textContent=(k==='in'?'입고':'출고')+' 저장';$('fSave').style.background=k==='in'?'var(--green)':'var(--orange)';
- $('fProd').innerHTML=P.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');$('fQty').value=10;upd()}
+ renderProd();$('fQty').value=10;upd()}
+function renderProd(){$('fCats').innerHTML=CATS.map(c=>`<button class="chip ${c===fCat?'on':''}" style="flex:1;padding:12px" data-fc="${c}">${c==='아이스크림'?'🍦 ':'🍪 '}${c}</button>`).join('');
+ document.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{fCat=b.dataset.fc;renderProd();upd()});
+ $('fProd').innerHTML=P.filter(p=>p.cat===fCat).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}
 function upd(){const s=+$('store').value,p=P[+$('fProd').value],n=Math.max(0,parseInt($('fQty').value)||0);
  $('fNow').value=p.q[s]+'개';const after=kind==='in'?p.q[s]+n:p.q[s]-n;
  $('fPrev').className='prev'+(kind==='out'?' out':'');
@@ -166,8 +188,53 @@ $('bView').onclick=()=>{mode('boss');toast(STORES[+$('store').value]+' 재고는
 $('store').onchange=renderStaffHome;$('q').oninput=renderBoss;$('lowOnly').onclick=()=>{lowOnly=!lowOnly;renderBoss()};
 function mode(m){$('boss').classList.toggle('hide',m!=='boss');$('staff').classList.toggle('hide',m!=='staff');$('mBoss').classList.toggle('on',m==='boss');$('mStaff').classList.toggle('on',m==='staff');window.scrollTo(0,0)}
 $('mBoss').onclick=()=>mode('boss');$('mStaff').onclick=()=>mode('staff');$('goStaff').onclick=()=>mode('staff');
-$('csv').onclick=()=>{const rows=[['상품','분류',...STORES,'합계'],...P.map(p=>[p.name,p.cat,...p.q,p.q.reduce((a,b)=>a+b,0)])];
- const blob=new Blob(['﻿'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='재고현황_예시.csv';a.click()};
+function dl(name,rows){const q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v;
+ const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+$('csv').onclick=()=>dl('재고현황_예시.csv',[['상품','분류',...STORES,'합계'],...P.map(p=>[p.name,p.cat,...p.q,p.q.reduce((a,b)=>a+b,0)])]);
+/* 일괄 업로드 */
+const HEAD=['상품','분류',...STORES,'기준수량'];let pending=null;window.upIds=null;
+$('goUp').onclick=()=>{$('upCard').classList.remove('hide');$('upCard').scrollIntoView({behavior:'smooth'})};
+$('upClose').onclick=()=>{$('upCard').classList.add('hide');$('pv').innerHTML='';pending=null};
+$('tpl').onclick=()=>dl('상품업로드_양식.csv',[HEAD,['바닐라 컵 아이스크림','아이스크림',48,32,25,10],['새 상품 예시','과자',20,20,20,5]]);
+$('sample').onclick=()=>preview([HEAD,['바닐라 컵 아이스크림','아이스크림',60,45,30,12],['초코 콘 아이스크림','아이스크림',24,21,18,8],
+ ['피스타치오 파인트','아이스크림',10,8,12,4],['허니버터 칩','과자',30,25,28,10],['보리차 500ml','음료',24,24,24,8],['분류 빈칸 예시','',6,6,6,2],['수량 오류 예시','과자','열개',5,5,3]],'예시 파일');
+$('file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''};
+const dz=$('drop');['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('drag')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('drag')}));
+dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)});
+function readFile(f){const ext=f.name.split('.').pop().toLowerCase();const r=new FileReader();
+ r.onload=()=>{try{let rows;
+  if(ext==='xlsx'||ext==='xls'){if(!window.XLSX)return toast('엑셀 읽기 모듈을 못 불러왔어요. CSV로 올려 주세요');
+   const wb=XLSX.read(new Uint8Array(r.result),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})}
+  else{const b=new Uint8Array(r.result);let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(_){t=new TextDecoder('euc-kr').decode(b)}
+   rows=parseText(t.replace(/^\ufeff/,''))}
+  preview(rows,f.name)}catch(err){toast('파일을 읽지 못했어요')}};
+ r.readAsArrayBuffer(f)}
+function parseText(t){const lines=t.split(/\r?\n/).filter(l=>l.trim());const sep=lines[0]&&lines[0].includes('\t')?'\t':',';
+ return lines.map(l=>{const out=[];let cur='',qt=false;for(let i=0;i<l.length;i++){const c=l[i];
+  if(qt){if(c==='"'&&l[i+1]==='"'){cur+='"';i++}else if(c==='"')qt=false;else cur+=c}
+  else if(c==='"')qt=true;else if(c===sep){out.push(cur);cur=''}else cur+=c}out.push(cur);return out.map(v=>v.trim())})}
+function preview(rows,name){rows=rows.filter(r=>r.some(v=>String(v).trim()!==''));
+ const h=(rows[0]||[]).map(v=>String(v).replace(/\s/g,''));const ix=HEAD.map(k=>h.indexOf(k.replace(/\s/g,'')));
+ if(ix[0]<0)return toast('첫 줄에 "상품" 제목이 있어야 해요 · 양식을 받아 주세요');
+ const num=v=>{const s=String(v??'').replace(/[,개\s]/g,'');return s===''?0:/^\d+$/.test(s)?+s:NaN};
+ const items=rows.slice(1).map((r,i)=>{const name=String(r[ix[0]]??'').trim();const cat=ix[1]>=0?String(r[ix[1]]??'').trim():'';
+  const q=STORES.map((_,s)=>ix[2+s]>=0?num(r[ix[2+s]]):0);const min=ix[5]>=0?num(r[ix[5]]):5;
+  const old=P.find(p=>p.name===name);let err='';
+  if(!name)err='상품 이름 없음';else if(q.some(isNaN)||isNaN(min))err='수량은 숫자만';
+  const c2=cat||(old?old.cat:'');if(!err&&!CATS.includes(c2))err=c2?'분류는 아이스크림·과자만':'분류 빈칸';
+  return{line:i+2,name,cat:c2||'-',q,min,old,err}});
+ pending=items.filter(x=>!x.err);const nNew=pending.filter(x=>!x.old).length,nUpd=pending.length-nNew,nErr=items.length-pending.length;
+ $('pv').innerHTML=`<div class="sum"><span>${esc(name)}</span><span class="st new">새 상품 ${nNew}</span><span class="st upd">수량 수정 ${nUpd}</span>${nErr?`<span class="st err">오류 ${nErr}줄 · 제외</span>`:''}</div>
+ <div class="scroll"><table><thead><tr><th>줄</th><th>상품</th><th>분류</th>${STORES.map(s=>`<th class="n">${s}</th>`).join('')}<th class="n">기준</th><th>결과</th></tr></thead><tbody>${items.map(x=>`<tr><td class="cat">${x.line}</td><td>${esc(x.name||'-')}</td><td class="cat">${esc(x.cat)}</td>${x.q.map((v,s)=>`<td class="n">${isNaN(v)?'<span class="low">?</span>':x.old&&x.old.q[s]!==v?`<span class="cat">${x.old.q[s]}→</span><b>${v}</b>`:v}</td>`).join('')}<td class="n">${isNaN(x.min)?'?':x.min}</td><td>${x.err?`<span class="st err">${x.err}</span>`:x.old?'<span class="st upd">수정</span>':'<span class="st new">추가</span>'}</td></tr>`).join('')}</tbody></table></div>
+ <button class="btn save" style="margin-top:12px" id="apply" ${pending.length?'':'disabled'}>${pending.length}개 반영하기</button>`;
+ $('apply').onclick=applyUp}
+function applyUp(){if(!pending)return;const ids=new Set();
+ pending.forEach(x=>{if(x.old){x.old.q=x.q.slice();x.old.min=x.min;x.old.cat=x.cat;ids.add(x.old.id)}
+  else{const id=P.length;P.push({id,name:x.name,cat:x.cat,q:x.q.slice(),min:x.min});ids.add(id)}});
+ const t=new Date();log.unshift(`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} · 일괄 업로드 · ${pending.length}개 반영`);
+ window.upIds=ids;cat='전체';$('q').value='';lowOnly=false;pending=null;$('pv').innerHTML='';$('upCard').classList.add('hide');
+ renderBoss();renderStaffHome();toast(ids.size+'개 상품을 반영했어요');setTimeout(()=>{window.upIds=null},1500);window.scrollTo(0,0)}
 renderBoss();renderStaffHome();
 </script>
 </body>
